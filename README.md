@@ -1,0 +1,44 @@
+# Vaibhav Singla, portfolio
+
+One scrolling page over a persistent WebGL stage. Built with Next.js, TypeScript, three.js, React Three Fiber, GSAP and Lenis.
+
+## Run it
+
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build && npm run start
+```
+
+## Change the content
+
+Everything on the page comes from `content/site.ts`.
+
+To add a website:
+
+1. Capture its screenshot: `node scripts/capture-site.mjs https://example.com example`
+2. Add an entry to `allWebsites` with `image: "/sites/example.jpg"`. Leave `url` out if there is no permanent live link.
+
+After changing facts, refresh the résumé: `node scripts/make-resume.mjs`. To use your own PDF, replace `public/Vaibhav-Singla-Resume.pdf`.
+
+## Contact form
+
+The form sends through [Resend](https://resend.com). Create a free account with the email address that should receive messages, make an API key, and set `RESEND_API_KEY` (see `.env.example`). Without a key the form says the message was not sent and offers an email link.
+
+## Deploy on Vercel
+
+1. Push this repository to GitHub.
+2. In Vercel, choose Add New, Project, and import it. The defaults are correct.
+3. Under Settings, Environment Variables, add `RESEND_API_KEY`, then redeploy.
+
+## Where things are
+
+| Path | Contents |
+| --- | --- |
+| `content/site.ts` | All facts and copy |
+| `components/` | Page sections, frame, form |
+| `three/` | The stage: Byte, the four worlds, shaders, transitions |
+| `lib/stage.ts` | Scroll position turned into animation progress |
+| `scripts/` | Screenshots, behaviour checks, résumé, site capture |
+
+`node scripts/check.mjs` tests a running site: keyboard use, links, form, fallbacks and frame rate.

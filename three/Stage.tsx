@@ -65,7 +65,7 @@ function World({ low }: { low: boolean }) {
     groups.forEach((g) => (g.visible = true));
     const done = () => {
       if (!alive) return;
-      useStore.getState().set({ ready: true });
+      S.warm = 3; // draw everything once, so textures are on the GPU before they are needed
     };
     Promise.race([gl.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 6000))]).then(done, done);
     return () => { alive = false; };
@@ -85,6 +85,7 @@ function World({ low }: { low: boolean }) {
   }, [get]);
 
   useFrame(() => {
+    if (S.warm === 1) useStore.getState().set({ ready: true });
     w.back.update(); w.dusk.update(); w.gallery.update(); w.studio.update(); w.night.update(); w.screens.update(); w.shatter.update();
     const p = pose();
     const look = smooth(S.ab, 0.12, 0.5) + smooth(S.ab, 0.48, 0.88) + smooth(S.bc, 0.04, 0.4);
@@ -102,7 +103,11 @@ function World({ low }: { low: boolean }) {
     lights.rim.intensity = mix(mix(3.2, 1.6, gal), 1.5, blk);
     if (floor.current) {
       floor.current.visible = S.bc > 0.5 && S.cd < 0.12 && !(S.mobile && S.projects + S.sites > 0.5);
-      (floor.current.material as THREE.Material & { opacity: number }).opacity = 1;
+    }
+    if (S.warm > 0) {
+      S.warm--;
+      for (const g of [w.dusk.group, w.gallery.group, w.studio.group, w.night.group, w.screens.group]) g.traverse((o) => { o.visible = true; });
+      if (floor.current) floor.current.visible = true;
     }
   });
 

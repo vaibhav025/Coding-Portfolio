@@ -9,6 +9,7 @@ export const site = {
   linkedin: "https://www.linkedin.com/in/vaibhav-singla-b96030358",
   github: "https://github.com/vaibhav025",
   resume: "/Vaibhav-Singla-Resume.pdf",
+  intro: "IT undergraduate in Delhi, looking for AI/ML and software development internships.",
   copyright: "© Vaibhav Singla 2026. Delhi, India.",
   description:
     "Vaibhav Singla, Information Technology undergraduate in Delhi building AI-powered web applications with TypeScript, React, Next.js and LLM APIs.",
@@ -24,7 +25,7 @@ export const headlines = {
   experience: { eyebrow: "Experience", sans: "Learning the work", serif: "by doing it." },
   skills: { eyebrow: "Skills", sans: "The tools", serif: "I reach for." },
   projects: { eyebrow: "Projects", sans: "Selected work,", serif: "up close." },
-  websites: { eyebrow: "Websites", sans: "Websites", serif: "I’ve built." },
+  websites: { eyebrow: "Websites", sans: "Websites", serif: "I’ve worked on." },
   achievements: { eyebrow: "Achievements and education", sans: "Two wins,", serif: "seven finals." },
   contact: { eyebrow: "Contact / Vaibhav", sans: "Let’s build", serif: "something useful." },
 };
@@ -101,6 +102,7 @@ export const projects: Project[] = [
 ];
 
 export type Website = {
+  /** `line` says what the screenshot shows. */
   id: string; name: string; line: string; role: string; tags: string[];
   /** Full-page screenshot in /public/sites. Make one with: node scripts/capture-site.mjs <url> <id> */
   image: string;
@@ -111,15 +113,15 @@ export type Website = {
 };
 const allWebsites: Website[] = [
   {
-    id: "rosetta", name: "Rosetta", line: "AI commit explainer for cross-functional teams.", role: "UI/UX designer and team lead",
+    id: "rosetta", name: "Rosetta", line: "A code change explained to a manager, as a flowchart.", role: "UI/UX designer and team lead",
     tags: ["Next.js", "TypeScript", "Gemini API"], image: "/sites/rosetta.jpg", code: "https://github.com/vaibhav025/Rosetta",
   },
   {
-    id: "jugaadhub", name: "JugaadHub", line: "Campus peer-to-peer rental marketplace.", role: "UI/UX designer and team lead",
+    id: "jugaadhub", name: "JugaadHub", line: "The front door of the campus rental marketplace.", role: "UI/UX designer and team lead",
     tags: ["Next.js", "Supabase", "Razorpay"], image: "/sites/jugaadhub.jpg", code: "https://github.com/vaibhav025/JugaadHub-Final",
   },
   {
-    id: "shelfsense", name: "ShelfSense", line: "AI price and stock intelligence for online sellers.", role: "UI/UX designer, Team CodeCrunchers",
+    id: "shelfsense", name: "ShelfSense", line: "One product’s stock and price, pincode by pincode.", role: "UI/UX designer, Team CodeCrunchers",
     tags: ["Next.js", "FastAPI", "Telegram Bot"], image: "/sites/shelfsense.jpg", code: "https://github.com/vaibhav025/HackIIITD",
   },
   // Client work: add the link, capture the screenshot, then remove `draft`.

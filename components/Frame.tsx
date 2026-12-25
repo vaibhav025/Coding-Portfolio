@@ -18,6 +18,7 @@ export function Bars() {
         <a href="#home" className="mark" onClick={(e) => { e.preventDefault(); jumpTo("home"); }} aria-label={`${site.name}, back to top`}>
           <span>{site.wordmark}</span><small>{site.tagline}</small>
         </a>
+        <a href={site.resume} target="_blank" rel="noreferrer" className="cv">Résumé<b className="sr"> PDF (opens in a new tab)</b></a>
       </header>
       <div className="bar bottom">
         <nav aria-label="Sections">

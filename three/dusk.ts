@@ -15,8 +15,8 @@ const LETTERS: [string, number, number, number, number, [number, number, number]
   ["I", 246, 402, 150, -2.2, [-0.1, 0.5, 0.3], [0.8, 0.12, 0.13]],
   ["B", 392, 170, 138, -2.6, [0.08, 0.3, 0.14], [0.1, 0.33, 0.1]],
   ["H", 712, 186, 158, -1.9, [-0.08, -0.4, -0.18], [0.92, 0.32, 0.12]],
-  ["A", 842, 340, 176, -1.4, [0.1, -0.46, 0.24], [0.16, 0.76, 0.13]],
-  ["V", 975, 428, 176, -1.7, [0.05, -0.5, -0.14], [0.86, 0.74, 0.14]],
+  ["A", 842, 340, 176, -1.4, [0.1, -0.46, 0.24], [0.12, 0.63, 0.1]],
+  ["V", 975, 428, 176, -1.7, [0.05, -0.5, -0.14], [0.9, 0.62, 0.1]],
 ];
 
 export function makeDusk(env: THREE.Texture) {
@@ -89,7 +89,7 @@ export function makeDusk(env: THREE.Texture) {
       const t = S.t * 0.5 + i * 1.7, spin = (1 - clamp(inn(0.2 + i * 0.05, 0.65 + i * 0.05))) * 1.6;
       l.o.rotation.set(l.rot[0] + Math.sin(t) * 0.035 + spin, l.rot[1] + Math.cos(t * 0.8) * 0.05 + spin, l.rot[2] + Math.sin(t * 0.7) * 0.025);
     });
-    if (phone) frac(0.04, 0.9, -0.3, v); else { v.copy(ref(75, 676, -0.3)); v.x *= Math.max(1, wide) * (wide < 1 ? n : 1); }
+    if (phone) frac(0.0, 0.95, -0.3, v); else { v.copy(ref(75, 676, -0.3)); v.x *= Math.max(1, wide) * (wide < 1 ? n : 1); }
     place(sphere, v, phone ? 0.42 : refSize(123, -0.3) * n, 0, 0); 
     if (phone) frac(0.9, 0.2, -1, v); else { v.copy(ref(935, 238, -1)); v.x *= wide > 1 ? wide : n; }
     place(knot, v, phone ? 0.2 : refSize(44, -1), 1, 0.08); knot.rotation.set(S.t * 0.16 + 0.6, S.t * 0.22, 0.4);

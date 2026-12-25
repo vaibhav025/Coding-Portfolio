@@ -26,12 +26,12 @@ export default function Decode({ text, className = "", delay = 0 }: { text: stri
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = ref.current!;
-    if (S.reduced || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (S.reduced || document.documentElement.classList.contains("no-webgl") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let tw: gsap.core.Tween | null = null, seen = false;
     const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !seen) { seen = true; el.classList.add("live"); tw = decode(el, text, 0.8, delay); }
+      if (e.isIntersecting && !seen) { seen = true; el.classList.add("live"); tw = decode(el, text, 0.45, delay * 0.6); }
       else if (!e.isIntersecting && e.boundingClientRect.top > 0) { seen = false; tw?.kill(); el.textContent = ""; }
-    }, { rootMargin: "0px 0px -14% 0px" });
+    }, { rootMargin: "0px 0px -5% 0px" });
     io.observe(el.parentElement!);
     return () => { io.disconnect(); tw?.kill(); el.textContent = text; };
   }, [text, delay]);

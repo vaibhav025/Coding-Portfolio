@@ -19,6 +19,8 @@ export const S = {
   px: 0, py: 0, // damped pointer, -1..1
   tpx: 0, tpy: 0,
   vel: 0,
+  travel: 0, // 0 while a project rests, 1 halfway to the next
+  warm: 0, // frames left in which every world is drawn once behind the loader
   t: 0, dt: 0.016,
   intro: 0, // hero assembly
   shatter: 0, // tile burst
@@ -41,7 +43,7 @@ const IDS = ["home", "spacer-a", "about", "experience", "spacer-b", "skills", "p
 export function measure() {
   S.w = window.innerWidth;
   S.h = window.innerHeight;
-  S.mobile = S.w < 768;
+  S.mobile = S.w < 768 || (S.w < 1024 && S.h > S.w); // same rule as the stacked layout in globals.css
   S.top = S.mobile ? 52 : 62;
   S.bottom = S.mobile ? 48 : 58;
   S.stageH = S.h - S.top - S.bottom;
@@ -61,7 +63,7 @@ export function windows() {
   return {
     ab: [0.25 * h, 1.25 * h],
     bc: [b - 0.35 * h, b + 0.85 * h],
-    cd: [c - 0.35 * h, c + 0.95 * h],
+    cd: [c - 0.35 * h, c + 0.8 * h],
   } as const;
 }
 
@@ -87,7 +89,7 @@ export function update(dt: number) {
   S.skills = inOut("skills");
   S.projects = inOut("projects");
   S.sites = inOut("websites");
-  S.night = smooth(S.cd, 0.7, 1);
+  S.night = smooth(S.cd, 0.66, 0.92);
   // One soft peak. Rate-limited so quick back-and-forth scrolling cannot strobe.
   const peak = S.reduced ? 0 : smooth(S.bc, 0.12, 0.42) * (1 - smooth(S.bc, 0.48, 0.66));
   const step = S.dt * 2.2;

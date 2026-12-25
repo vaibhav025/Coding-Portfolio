@@ -32,7 +32,7 @@ export default function ContactForm() {
     <form ref={form} onSubmit={send} noValidate className="form">
       <div className="f"><label htmlFor="name">Name</label><input {...field("name")} autoComplete="name" placeholder="Your name" maxLength={120} />{err("name")}</div>
       <div className="f"><label htmlFor="email">Email</label><input {...field("email")} type="email" autoComplete="email" placeholder="you@company.com" maxLength={200} />{err("email")}</div>
-      <div className="f wide"><label htmlFor="message">Project</label><textarea {...field("message")} rows={2} placeholder="Tell me about the role or project" maxLength={5000} />{err("message")}</div>
+      <div className="f wide"><label htmlFor="message">Message</label><textarea {...field("message")} rows={2} placeholder="Tell me about the role or project" maxLength={5000} />{err("message")}</div>
       <input className="hp" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <button className="pill send" disabled={state === "sending"}><span>{state === "sending" ? "Sending" : "Send message"}</span><Arrow /></button>
       <p className="status" role="status">

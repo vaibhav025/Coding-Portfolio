@@ -26,7 +26,7 @@ export default function Page() {
       <Caption />
       <main>
         <section id="home" aria-label="Introduction">
-          <div className="hero-text"><h1>{site.name}</h1><p>{site.tagline}. {site.location}.</p></div>
+          <div className="hero-text"><h1>{site.name}</h1><p>{site.intro}</p></div>
         </section>
         <div id="spacer-a"><p className="sr">{chips.gallery}</p></div>
 
@@ -66,6 +66,7 @@ export default function Page() {
           <div className="blob" data-track="blob" aria-hidden="true" />
           <div className="cform">
             <Head id="contact" {...headlines.contact} />
+            <p className="looking">{about.looking}</p>
             <ContactForm />
             <ul className="social">
               <li><a href={site.linkedin} {...ext}>LinkedIn</a></li><li><a href={site.github} {...ext}>GitHub</a></li>

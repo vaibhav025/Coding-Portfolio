@@ -72,7 +72,7 @@ export default function Root() {
       sections.forEach((s, k) => {
         const lead = s.id === "about" ? "spacer-a" : s.id === "skills" ? "spacer-b" : s.id === "achievements" ? "spacer-c" : s.id;
         const top = m[lead]?.top ?? 0;
-        if (k && y >= top + (lead === "spacer-a" ? S.h * 0.65 : lead.startsWith("spacer") ? S.h * 0.35 : 0)) i = k;
+        if (k && y >= top + (lead === "spacer-a" ? S.h * 0.65 : lead === "spacer-c" ? S.h * 0.95 : lead.startsWith("spacer") ? S.h * 0.35 : 0)) i = k;
       });
       const w = windows(), v = S.y, h = S.h;
       const c = v < 0.35 * h ? "explore"
@@ -85,10 +85,11 @@ export default function Root() {
 
     // Quiet entrances for text blocks, and the drawn lines
     const ctx = gsap.context(() => {
-      if (S.reduced) return;
+      if (S.reduced || !gl) return;
       gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
-        gsap.from(el, { y: 28, autoAlpha: 0, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 88%", toggleActions: "play none none reverse" } });
+        gsap.from(el, { y: 28, opacity: 0, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 88%", toggleActions: "play none none reverse" } });
       });
+      gsap.to(".hero-text > *", { opacity: 0, ease: "none", scrollTrigger: { start: 0, end: () => S.h * 0.3, scrub: true } });
       gsap.utils.toArray<HTMLElement>("[data-draw]").forEach((el) => {
         gsap.fromTo(el, { scaleY: 0 }, { scaleY: 1, ease: "none", scrollTrigger: { trigger: el, start: "top 75%", end: "bottom 60%", scrub: 0.8 } });
       });

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { headlines, projects, type Project } from "@/content/site";
+import { headlines, projects, websites, type Project } from "@/content/site";
 import { S, clamp } from "@/lib/stage";
 import { useStore } from "@/lib/store";
 import { scroller } from "@/lib/jump";
@@ -11,17 +11,19 @@ import gsap from "gsap";
 const hover = (id: string, v: number) => () => { S.hover[id] = v; };
 
 export default function Projects() {
-  const track = useRef<HTMLDivElement>(null), outer = useRef<HTMLDivElement>(null), bar = useRef<HTMLElement>(null);
+  const track = useRef<HTMLDivElement>(null), outer = useRef<HTMLDivElement>(null), bar = useRef<HTMLElement>(null), head = useRef<HTMLDivElement>(null);
   const set = useStore((s) => s.set);
   useEffect(() => {
     let x = 0;
     const tick = () => {
       if (!track.current || !outer.current) return;
-      if (S.mobile) { track.current.style.transform = ""; return; }
+      if (S.mobile || document.documentElement.classList.contains("no-webgl")) { track.current.style.transform = ""; return; }
       const r = outer.current.getBoundingClientRect(), p = clamp((S.top - r.top) / Math.max(1, r.height - S.stageH));
       // each poster rests for a moment before the next one arrives
       const n = projects.length - 1, v = p * n, i = Math.min(n - 1, Math.floor(v)), f = clamp((v - i - 0.2) / 0.6), e = f * f * (3 - 2 * f);
       x = i + e;
+      S.travel = Math.sin(e * Math.PI); // the heading and Byte step aside while a poster passes
+      if (head.current) head.current.style.opacity = String(clamp(1 - S.travel * 3));
       track.current.style.transform = `translate3d(${-x * 100}vw,0,0)`;
       if (bar.current) bar.current.style.transform = `scaleX(${(x + 1) / projects.length})`;
     };
@@ -37,7 +39,7 @@ export default function Projects() {
     <section id="projects" className="night" aria-labelledby="h-projects">
       <div className="pin" ref={outer} style={{ "--n": projects.length } as React.CSSProperties}>
         <div className="stick">
-          <div className="phead"><Head id="projects" {...headlines.projects} /></div>
+          <div className="phead" ref={head}><Head id="projects" {...headlines.projects} /></div>
           <div className="ptrack" ref={track}>
             {projects.map((p, i) => (
               <article key={p.id} className="slide" onFocus={focusSlide(i)}>
@@ -82,6 +84,7 @@ export function ProjectPanel() {
           <p className="eyebrow">{p.context}</p>
           <h2 id="panel-title">{p.name}</h2>
           <p className="lead">{p.line}</p>
+          {websites.some((w) => w.id === p.id) && <img src={websites.find((w) => w.id === p.id)!.image} alt={`Screenshot of ${p.name}`} loading="lazy" />}
           <dl>
             <dt>My role</dt><dd>{p.role}</dd>
             <dt>What was built</dt><dd><ul>{p.built.map((b) => <li key={b}>{b}</li>)}</ul></dd>

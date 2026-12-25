@@ -8,8 +8,8 @@ function keys(): P[] {
   const t = (id: string) => m[id]?.top ?? 0, e = (id: string) => t(id) + (m[id]?.height ?? 0);
   const b = t("spacer-b"), c = t("spacer-c");
   const k: P[] = [
-    { at: 0, x: 0.48, y: 0.55, s: 1, yaw: -0.42, pitch: 0.03, roll: 0.02 },
-    { at: 0.25 * h, x: 0.48, y: 0.545, s: 1.02, yaw: -0.42, pitch: 0.03, roll: 0.02 },
+    { at: 0, x: phone ? 0.5 : 0.48, y: phone ? 0.43 : 0.55, s: 1, yaw: -0.42, pitch: 0.03, roll: 0.02 },
+    { at: 0.25 * h, x: phone ? 0.5 : 0.48, y: phone ? 0.44 : 0.545, s: 1.02, yaw: -0.42, pitch: 0.03, roll: 0.02 },
     { at: 0.8 * h, x: 0.477, y: 0.55, s: 1.04, yaw: 0.06, pitch: 0.03, roll: 0.05 },
     { at: 1.25 * h, x: 0.468, y: 0.545, s: 0.98, yaw: 0.27, pitch: 0.05, roll: 0.09 },
     { at: 1.75 * h, x: 0.468, y: 0.545, s: 0.98, yaw: 0.2, pitch: 0.05, roll: 0.07 },
@@ -43,13 +43,15 @@ function keys(): P[] {
     { at: e("skills") - 0.8 * h, x: 0.93, y: 0.845, s: 0.25, yaw: -0.55, z: 0.7 },
     { at: t("projects") + 0.1 * h, x: 0.945, y: 0.87, s: 0.19, yaw: -0.6, z: 0.7 },
     { at: e("projects") - 0.9 * h, x: 0.945, y: 0.87, s: 0.19, yaw: -0.45, z: 0.7 },
-    { at: t("websites") + 0.3 * h, x: 0.5, y: 0.89, s: 0.15, yaw: 0, z: 0.7 },
-    { at: e("websites") - 0.9 * h, x: 0.5, y: 0.89, s: 0.15, yaw: 0, z: 0.7 },
+    { at: t("websites") - 0.55 * h, x: 0.945, y: 1.3, s: 0.19, yaw: -0.3, z: 0.7 },
+    { at: t("websites") - 0.45 * h, x: 0.5, y: 1.3, s: 0.14, yaw: 0, z: 0.7 },
+    { at: t("websites") - 0.1 * h, x: 0.555, y: 0.9, s: 0.12, yaw: 0, z: 0.7 },
+    { at: e("websites") - 0.9 * h, x: 0.5, y: 0.9, s: 0.12, yaw: 0, z: 0.7 },
   );
   k.push(
     { at: c - 0.25 * h, x: 0.505, y: 0.58, s: 0.44, yaw: -0.4 },
-    { at: c + 0.12 * h, x: 0.505, y: 0.58, s: 0.4, yaw: -0.42 },
-    { at: c + 0.55 * h, x: 0.505, y: 0.55, s: 0.0, yaw: -0.5 },
+    { at: c + 0.08 * h, x: 0.505, y: 0.58, s: 0.4, yaw: -0.42 },
+    { at: c + 0.42 * h, x: 0.505, y: 0.55, s: 0.0, yaw: -0.5 },
   );
   return k;
 }
@@ -69,7 +71,7 @@ export function pose() {
   const persp = visH(z) / visH(0);
   const small = S.aspect < 0.95 ? 1 : narrow(0.75);
   return {
-    x: mix(A.x, B.x, t) * persp, y: mix(A.y, B.y, t) * persp, z,
+    x: mix(A.x, B.x, t) * persp, y: mix(A.y, B.y, t) * persp - (S.mobile ? 0 : S.travel * smooth(S.projects, 0.5, 1) * 1.1), z,
     s: mix(a.s, b.s, t) * f * persp * (y > 1.5 * S.h ? mix(1, small, 0.6) : 1),
     yaw: mix(a.yaw, b.yaw, t), pitch: mix(a.pitch ?? 0, b.pitch ?? 0, t), roll: mix(a.roll ?? 0, b.roll ?? 0, t),
     stretch: 1 + 0.065 * smooth(S.ab, 0, 0.3) * (1 - smooth(S.ab, 0.4, 0.8)), eye: mix(a.eye ?? 1.9, b.eye ?? 1.9, t),

@@ -189,7 +189,7 @@ export function makeStudio() {
   return { group, update() {
     group.visible = S.bc > 0.05 && S.cd < 0.92;
     if (!group.visible) return;
-    const t = S.t, off = 1 - smooth(S.cd, 0.02, 0.16), after = S.content;
+    const t = S.t, off = 1 - smooth(S.cd, 0.02, 0.16), after = smooth(S.content, 0, 0.55), arrive = smooth(S.content, 0.5, 1); // the old signs leave before the new ones light
     const media = S.marks.projects ? smooth(S.y, S.marks.projects.top - 0.8 * S.h, S.marks.projects.top) : 0, dark = S.bc < 0.49; // before the flash only the first glyphs may show
     const power = (at: number, seed: number) => flick(range(S.bc, at + 0.02, at + 0.2), seed) * off;
     const cine = 1 - after;
@@ -204,15 +204,16 @@ export function makeStudio() {
       u.uGl.value = S.reduced ? 0 : t < s.until ? 1 : i < first ? born * 0.8 : 0;
       if (i < first) { u.uOn.value = power(s.at, i); u.uLit.value = dim * 0.92; }
     });
-    skillRig.visible = S.skills > 0.01;
+    skillRig.visible = S.skills > 0.01 && arrive > 0.01;
     if (skillRig.visible) {
       const slot = S.aspect < 0.95 ? track("skills-slot") : null;
+      if (S.aspect < 0.95 && !slot) skillRig.visible = false;
       if (slot) { const k = Math.min(slot.w / refSize(440, 0), slot.h / refSize(620, 0)); skillRig.scale.setScalar(k); skillRig.position.set(slot.x - ref(826, 0).x * k, slot.y - ref(0, 370).y * k, 0); }
       else { const e = Math.max(0.72, Math.min(1, S.aspect / 1.4)); skillRig.scale.setScalar(e); skillRig.position.set((S.aspect / 1.505 - 1) * 1.25 + S.px * 0.05 + (1 - e) * 1.2, S.py * -0.04 - (1 - S.skills) * 0.7, 0); }
       skills.forEach((_, i) => {
         lit[i] = damp(lit[i], S.skill === i ? 1 : 0, 9, S.dt);
         const s = signs[first + i], u = s.m.uniforms;
-        u.uOn.value = smooth(S.skills, i * 0.1, 0.5 + i * 0.1) * off; u.uLit.value = mix(0.045, 1.04, lit[i]);
+        u.uOn.value = smooth(Math.min(arrive, S.skills), i * 0.1, 0.5 + i * 0.1) * off; u.uLit.value = mix(0.045, 1.04, lit[i]);
         s.o.position.z = -0.9 - (i % 2) * 0.3 + lit[i] * 0.28;
         if (lit[i] > 0.15 && lit[i] < 0.5 && S.skill === i && !S.reduced) u.uGl.value = 0.8;
       });
