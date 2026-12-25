@@ -11,12 +11,13 @@ He is looking for AI/ML and software development internships. For dates, pay, lo
 TODO: work mode he prefers (remote, office in Delhi, or either)
 
 ## Which projects has he worked on?
-Four: Rosetta, an AI that explains code changes to a whole team; JugaadHub, a campus rental marketplace; ShelfSense, price and stock tracking for online sellers; and Funfolio, a client's event website. The first three were built with his team.
+Five: Rosetta, an AI that explains code changes to a whole team; JugaadHub, a campus rental marketplace; ShelfSense, price and stock tracking for online sellers; SixtyFy, a retirement and money learning app; and Funfolio, a client's event website. The first four were built with his team.
 
 ## What was his role in each project?
 - Rosetta: UI/UX designer and team lead, plus debugging.
 - JugaadHub: UI/UX designer and team lead, on a project his team built in depth, front end and back end.
 - ShelfSense: UI/UX designer, and finding flaws. He did not build the backend.
+- SixtyFy: built with his team.
 - Funfolio: he built the whole website for the client.
 
 ## What was the hardest part of his projects?
