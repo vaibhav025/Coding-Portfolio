@@ -15,7 +15,7 @@ Many working Indians do not plan for retirement. Pension products feel distant, 
 Working adults in India. The app is in English and Hindi.
 
 ## My role
-TODO: your role in SixtyFy
+Vaibhav was UI/UX designer and team lead.
 
 ## Team
 Built by Team CodeCrunchers for VihaanX (DTU) 2026.

@@ -160,6 +160,19 @@ function ornament(id: string, mat: THREE.Material, hi: THREE.Material) {
     const parcel = add(new THREE.BoxGeometry(0.2, 0.2, 0.2), mat);
     g.scale.setScalar(0.62);
     update = (t) => { spin.rotation.set(-0.78, 0.12, -t * 0.9, "XYZ"); parcel.rotation.set(0.5, t * 0.7, 0); parcel.position.y = 0.06 + Math.sin(t * 1.4) * 0.03; };
+  } else if (id === "sixtyfy") { // steps up to a flag, and someone climbing them
+    const P = [0, 1, 2, 3].map((i) => new THREE.Vector3(-0.33 + i * 0.22, -0.2 + (i + 1) * 0.1, 0));
+    const steps = P.map((_, i) => { const m = add(new THREE.BoxGeometry(0.2, (i + 1) * 0.1, 0.24).translate(0, (i + 1) * 0.05, 0)); m.position.set(P[i].x, -0.2, 0); return m; });
+    const flag = new THREE.Group(); flag.position.set(P[3].x + 0.06, P[3].y, -0.05); g.add(flag);
+    add(new THREE.CylinderGeometry(0.009, 0.009, 0.3, 10).translate(0, 0.15, 0), mat, flag);
+    const cloth = new THREE.Shape(); cloth.moveTo(0, 0.3); cloth.lineTo(0.17, 0.235); cloth.lineTo(0, 0.17);
+    add(new THREE.ExtrudeGeometry(cloth, { depth: 0.014, bevelEnabled: false }), hi, flag);
+    const ball = add(new THREE.SphereGeometry(0.042, 20, 14), hi);
+    update = (t, on) => {
+      g.rotation.set(0.3, -0.5 + Math.sin(t * 0.45) * 0.22, 0.02); steps.forEach((m, i) => { m.scale.y = Math.max(0.01, smooth(on, i * 0.1, 0.5 + i * 0.1)); }); flag.scale.setScalar(Math.max(0.01, smooth(on, 0.6, 1)));
+      const q = (t * 0.7) % 5, i = Math.min(3, Math.floor(q)), f = i < 3 ? smooth(q - i, 0.35, 1) : 0, a = P[i], b = P[Math.min(3, i + 1)];
+      ball.position.set(mix(a.x, b.x, f) - 0.02, mix(a.y, b.y, f) + 0.042 + Math.sin(f * Math.PI) * 0.09, 0.05); ball.scale.setScalar(Math.max(0.01, smooth(q, 0, 0.25) * (1 - smooth(q, 4.6, 4.95)) * on));
+    };
   } else { // heat, as bars, and the line of what it is doing
     const H = [0.16, 0.3, 0.22, 0.4, 0.32], bars = H.map((_, i) => { const b = add(new THREE.BoxGeometry(0.115, 1, 0.13).translate(0, 0.5, 0), i === 3 ? hi : mat); b.position.set(-0.36 + i * 0.18, -0.2, 0); return b; });
     update = (t, on) => { g.rotation.set(0.34, -0.62 + Math.sin(t * 0.45) * 0.2, 0.02); bars.forEach((b, i) => { b.scale.y = Math.max(0.01, (H[i] + 0.03 * Math.sin(t * 1.2 + i)) * smooth(on, i * 0.1, 0.5 + i * 0.1)); }); };

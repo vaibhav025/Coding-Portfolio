@@ -17,7 +17,7 @@ Five: Rosetta, an AI that explains code changes to a whole team; JugaadHub, a ca
 - Rosetta: UI/UX designer and team lead, plus debugging.
 - JugaadHub: UI/UX designer and team lead, on a project his team built in depth, front end and back end.
 - ShelfSense: UI/UX designer, and finding flaws. He did not build the backend.
-- SixtyFy: built with his team.
+- SixtyFy: UI/UX designer and team lead.
 - Funfolio: he built the whole website for the client.
 
 ## What was the hardest part of his projects?

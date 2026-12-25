@@ -7,7 +7,7 @@ import { scroller } from "./jump";
 import { useStore } from "./store";
 
 export const N = projects.length;
-/** Projects first, then the tech tiles. On phones only the first one of those is drawn. */
+/** Projects first, then the tech tiles. Only as many are drawn as there are places: see the slots in three/tiles.ts. */
 export const TILES = [...projects, ...tech].map(({ id, name, short }) => ({ id, name, short }));
 
 export const W = {

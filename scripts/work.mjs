@@ -1,12 +1,12 @@
 // node scripts/work.mjs [WxH] [shot ...]  photographs the Projects chapter
-// shot: name=step[:tile][@seconds]   step 1..3, or a scroll position in screens from the section top with s (s-0.4, s3.9)
+// shot: name=step[:tile][@seconds]   step 1..4, or a scroll position in screens from the section top with s (s-0.4, s3.9)
 //       :tile hovers tile 0..7, @seconds waits that long after the step change instead of letting it settle
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 const args = process.argv.slice(2), size = /^\d+x\d+$/.test(args[0]) ? args.shift() : "1900x992";
 const [width, height] = size.split("x").map(Number), out = `.shots/work-${size}`;
 mkdirSync(out, { recursive: true });
-const shots = args.length ? args : ["s1=1", "s2=2", "s3=3"], log = [];
+const shots = args.length ? args : ["s1=1", "s2=2", "s3=3", "s4=4"], log = [];
 const b = await chromium.launch({ channel: "chrome", args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] });
 const p = await b.newPage({ viewport: { width, height }, isMobile: width < 768, hasTouch: width < 768, deviceScaleFactor: +(process.env.DPR ?? 1), reducedMotion: process.env.REDUCED ? "reduce" : "no-preference" });
 p.on("console", (m) => { if (["error", "warning"].includes(m.type())) log.push(`${m.type()}: ${m.text().slice(0, 900)}`); });
@@ -20,8 +20,8 @@ for (const s of shots) {
   await p.mouse.move(2, 2);
   if (pos[0] === "s") await to(+pos.slice(1) * height);
   else {
-    const len = await p.evaluate(() => window.__folio.W.len);
-    await to(((+pos - 0.5) / 3) * len);
+    const len = await p.evaluate(() => window.__folio.W.len / document.querySelectorAll(".wstep").length);
+    await to((+pos - 0.5) * len);
   }
   if (wait) await p.waitForTimeout(+wait * 1000);
   else await p.waitForTimeout(1900);

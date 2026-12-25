@@ -13,6 +13,8 @@ const ease = (t: number) => 1 - Math.pow(1 - clamp(t), 3);
 
 /** Original line drawings on a 100x100 grid. */
 const GLYPHS: Record<string, (g: G) => void> = {
+  // steps up to a flag
+  sixtyfy(g) { path(g, "M12 86H32V69H52V52H72V86M72 52V14"); g.fill(new Path2D("M72 14L94 24L72 34Z")); },
   // one commit fans out
   rosetta(g) { path(g, "M26 50C48 50 44 22 68 22M26 50H68M26 50C48 50 44 78 68 78"); dot(g, 22, 50, 11); for (const y of [22, 50, 78]) ring(g, 77, y, 8); },
   // a parcel changing hands
@@ -82,7 +84,7 @@ export class Face {
     // the live diagram
     panel(26, 130, 460, 226);
     g.save(); box(26, 130, 460, 226, 24); g.clip();
-    (({ rosetta: this.commits, jugaadhub: this.loop, shelfsense: this.heat } as Record<string, (g: G, age: number, t: number) => void>)[p.id] ?? this.list).call(this, g, age, t);
+    (({ sixtyfy: this.road, rosetta: this.commits, jugaadhub: this.loop, shelfsense: this.heat } as Record<string, (g: G, age: number, t: number) => void>)[p.id] ?? this.list).call(this, g, age, t);
     g.restore();
     // two true figures
     if (!part) p.stats.forEach((s, k) => {
@@ -114,6 +116,23 @@ export class Face {
       g.globalAlpha = k; g.strokeStyle = EM; g.lineWidth = 2.6; ring(g, 64, y, 13); path(g, `M58 ${y}L62.5 ${y + 4.5}L70.5 ${y - 5}`);
       g.fillStyle = "rgba(232,255,246,.92)"; g.font = "500 21px Inter"; g.fillText(c, 92, y + 7, 376); g.globalAlpha = 1;
     });
+  }
+  /** SixtyFy: a street that grows from the first job to 60, and someone walking along it. */
+  private road(g: G, age: number, t: number) {
+    const H = [20, 34, 30, 54, 72, 96, 128], n = H.length, x0 = 50, w = 46, s = 59, y = 312, walk = (t * 0.11) % 1.15;
+    H.forEach((h, i) => {
+      const x = x0 + i * s, k = ease((age - 0.4 - i * 0.09) / 0.5), top = y - h * k, lit = clamp((walk * n - i) * 2) * (walk > 1 ? clamp((1.15 - walk) * 7) : 1);
+      g.fillStyle = "#0d3325"; g.strokeStyle = i === n - 1 ? MINT : EM; g.lineWidth = 2.4; g.globalAlpha = k;
+      g.beginPath(); g.roundRect(x, top, w, h * k, [7, 7, 0, 0]); g.fill(); g.stroke();
+      for (let r = 0; r * 18 + 20 <= h * k; r++) for (let c = 0; c < 2; c++) { // windows light up as the walker passes
+        const on = (r * 3 + c * 5 + i) % 4 !== 0;
+        g.fillStyle = on ? `rgba(209,242,235,${0.16 + 0.74 * lit})` : "rgba(209,242,235,.12)"; g.fillRect(x + 10 + c * 15, top + 10 + r * 18, 10, 9);
+      }
+      g.globalAlpha = 1;
+    });
+    g.strokeStyle = "rgba(209,242,235,.5)"; g.lineWidth = 2.4; g.beginPath(); g.moveTo(42, y); g.lineTo(42 + 428 * ease((age - 0.3) / 0.6), y); g.stroke();
+    panelText(g, "Today", 48, 324); g.textAlign = "right"; panelText(g, "Age 60", 464, 324); g.textAlign = "left";
+    if (age > 1.2 && walk < 1) glow(g, 48 + walk * 416, y, 7);
   }
   /** Rosetta: one commit flows out to six readers. */
   private commits(g: G, age: number, t: number) {

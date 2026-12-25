@@ -12,7 +12,7 @@ const open = async (path, o = {}) => {
   return p;
 };
 const W = (p) => p.evaluate(() => { const { active, focus, hover, tip, goal, tiles, face, seen } = window.__folio.W; return { active, focus, hover, tip, goal, tiles, face, seen, miss: Math.hypot(tip.x - goal.x, tip.y - goal.y) }; });
-const step = (p, s) => p.evaluate((s) => { const f = window.__folio; f.measure(); f.jump(f.S.marks.projects.top - f.S.top + ((s - 0.5) / 3) * f.W.len); }, s);
+const step = (p, s) => p.evaluate((s) => { const f = window.__folio; f.measure(); f.jump(f.S.marks.projects.top - f.S.top + ((s - 0.5) / document.querySelectorAll(".wstep").length) * f.W.len); }, s);
 /** Nothing half done: one step on, its four checks ticked, its letters all in place, nothing left of the others. */
 const settled = (p) => p.evaluate(() => {
   const s = [...document.querySelectorAll(".wstep")], on = s.filter((e) => e.classList.contains("on")), bad = [];
@@ -47,7 +47,7 @@ const mouse = async () => {
   w = await W(p); await p.mouse.click(w.tiles[2].x, w.tiles[2].y); await p.waitForTimeout(2200);
   ok("tapping a project tile goes to its step", (await W(p)).active === 2 && !(await settled(p)), JSON.stringify([(await W(p)).active, await settled(p)]));
   w = await W(p); await p.mouse.click(w.tiles[2].x, w.tiles[2].y); await p.waitForTimeout(1000);
-  ok("tapping the active tile opens the project", (await p.isVisible(".panel[open]")) && /ShelfSense/.test(await p.textContent(".panel h2")));
+  ok("tapping the active tile opens the project", (await p.isVisible(".panel[open]")) && /JugaadHub/.test(await p.textContent(".panel h2")));
   await p.evaluate(() => { const d = document.querySelector(".panel"); d.scrollTop = d.scrollHeight; }); await p.waitForTimeout(300);
   ok("Close stays in view when the panel is scrolled", await p.evaluate(() => { const r = document.querySelector(".panel .close").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.height > 0; }));
   await p.click(".panel .close"); await p.waitForTimeout(400); ok("Close closes it", !(await p.isVisible(".panel[open]")));
@@ -61,7 +61,7 @@ const mash = async () => { // fast, interrupted and reversed step changes
   const p = await open("/?debug"); await step(p, 1); await p.waitForTimeout(1500);
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, bad = [];
   for (let round = 0; round < 5; round++) {
-    for (let i = 0; i < 9; i++) { await step(p, 1 + Math.floor(rnd() * 3)); await p.waitForTimeout(20 + rnd() * 380); }
+    for (let i = 0; i < 9; i++) { await step(p, 1 + Math.floor(rnd() * 4)); await p.waitForTimeout(20 + rnd() * 380); }
     await p.waitForTimeout(1800); const s = await settled(p), w = await W(p); if (s || w.miss > 4) bad.push(`round ${round}: ${s} miss ${w.miss.toFixed(1)}`);
   }
   ok("45 rushed step changes never leave anything half done", !bad.length, bad.join(" | "));
@@ -70,7 +70,7 @@ const mash = async () => { // fast, interrupted and reversed step changes
   const walk = async (dy, n) => { for (let i = 0; i < n; i++) { await p.mouse.wheel(0, dy); await p.waitForTimeout(45); } await p.waitForTimeout(2100); };
   await walk(120, 11); const a = (await W(p)).active, s1 = await settled(p); await walk(-120, 11); const c = (await W(p)).active, s2 = await settled(p);
   ok("wheel moves forward and back cleanly", a > 0 && c < a && !s1 && !s2, JSON.stringify([a, s1, c, s2]));
-  await p.evaluate(() => { const f = window.__folio; f.jump(f.S.marks.projects.top - f.S.top + f.W.len / 3 - 40); }); await p.waitForTimeout(500); await p.mouse.wheel(0, 20); await p.waitForTimeout(1500);
+  await p.evaluate(() => { const f = window.__folio; f.jump(f.S.marks.projects.top - f.S.top + f.W.len / document.querySelectorAll(".wstep").length - 40); }); await p.waitForTimeout(500); await p.mouse.wheel(0, 20); await p.waitForTimeout(1500);
   const v = await p.evaluate(() => window.__folio.W.v % 1); ok("stopping on an edge settles inside a step", v > 0.15 && v < 0.85, v);
   ok("no page errors (mash)", !p.errs.length, p.errs.join(" | ").slice(0, 300));
 };
@@ -98,15 +98,16 @@ const phone = async () => {
     await touch("touchStart", [{ x: 195 - dx / 2, y: 600 }]); for (let i = 1; i <= 8; i++) { await touch("touchMove", [{ x: 195 - dx / 2 + (dx * i) / 8, y: 600 + (dy * i) / 8 }]); await p.waitForTimeout(16); } await touch("touchEnd", []); await p.waitForTimeout(1500);
   }, at = async () => [(await W(p)).active, await settled(p)].join();
   const y0 = await p.evaluate(() => scrollY); await swipe(-160, 8); ok("phone: a swipe turns to the next project", (await at()) === "2,", await at());
-  await swipe(-160); ok("phone: the last one stays", (await at()) === "2,", await at());
-  await p.tap(".wgo"); await p.waitForTimeout(1500); ok("phone: the arrow goes back", (await at()) === "1,", await at());
+  await swipe(-160); ok("phone: and to the last", (await at()) === "3,", await at());
+  await swipe(-160); ok("phone: the last one stays", (await at()) === "3,", await at());
+  await p.tap(".wgo"); await p.waitForTimeout(1500); ok("phone: the arrow goes back", (await at()) === "2,", await at());
   ok("phone: none of that scrolls the page", (await p.evaluate(() => scrollY)) === y0);
-  await swipe(12, -260); ok("phone: an upward swipe only scrolls", (await at()) === "1," && (await p.evaluate(() => scrollY)) > y0 + 100, await at());
+  await swipe(12, -260); ok("phone: an upward swipe only scrolls", (await at()) === "2," && (await p.evaluate(() => scrollY)) > y0 + 100, await at());
   ok("no page errors (phone)", !p.errs.length, p.errs.join(" | ").slice(0, 300));
   const q = await open("/?nogl"); await q.evaluate(() => document.querySelector("#projects").scrollIntoView()); await q.waitForTimeout(500); await q.screenshot({ path: ".shots/work-nogl.png" });
   const plain = (g) => g.evaluate(() => [...document.querySelectorAll(".wstep")].every((s) => { const r = s.getBoundingClientRect(), i = s.querySelector("img").getBoundingClientRect(); return r.height > 300 && i.height > 100 && getComputedStyle(s).visibility === "visible" && getComputedStyle(s.querySelector(".wt [data-roll]")).opacity === "1"; }));
   ok("no WebGL: every project with its picture", await plain(q));
-  const n = await (await b.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } })).newPage(); await n.goto(URL); ok("no JavaScript: the same", await n.isVisible("#w-shelfsense") && await n.isVisible("#w-rosetta"));
+  const n = await (await b.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } })).newPage(); await n.goto(URL); ok("no JavaScript: the same", await n.isVisible("#w-shelfsense") && await n.isVisible("#w-sixtyfy"));
 };
 const parts = { mouse, mash, keys, phone }, pick = process.argv.slice(2);
 await Promise.all(Object.entries(parts).filter(([k]) => !pick.length || pick.includes(k)).map(([k, f]) => f().catch((e) => ok(k + " ran to the end", false, e.message.slice(0, 300)))));

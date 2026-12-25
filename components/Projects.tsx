@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
-import { headlines, projects, websites } from "@/content/site";
+import { headlines, projects } from "@/content/site";
 import { S } from "@/lib/stage";
 import { useStore } from "@/lib/store";
 import { N, W, cancelHop, goStep, pick, press, read, snap, strike } from "@/lib/work";
-import { Arrow } from "./Icon";
+import { Arrow, Forward } from "./Icon";
 import Roll, { split } from "./Roll";
 import TapCursor from "./TapCursor";
 
@@ -190,7 +190,7 @@ export default function Projects() {
             {projects.map((p, i) => (
               <article key={p.id} className={i ? "wstep" : "wstep on"} aria-labelledby={`w-${p.id}`} style={{ "--acc": p.accent } as React.CSSProperties}>
                 <div className="wslot" data-track={`work-${p.id}`} aria-hidden="true" />
-                <img className="wshot" src={websites.find((w) => w.id === p.id)?.image} alt={`Screenshot of ${p.name}`} loading="lazy" />
+                <img className="wshot" src={p.image} alt={`Screenshot of ${p.name}`} loading="lazy" />
                 <div className="wcopy">
                   <p className="weye"><span>{headlines.projects.eyebrow}</span> <span className="wnum"><b><Roll text={two(i + 1)} /></b> / {two(N)}</span> <span className="wctx">{p.context}</span></p>
                   <h3 className="wt" id={`w-${p.id}`}><Roll text={p.name} /></h3>
@@ -201,8 +201,8 @@ export default function Projects() {
                     <div><dt>Built with</dt><dd><Roll text={p.builtWith} /></dd></div>
                   </dl>
                   <div className="links">
-                    <button className="pill" onClick={() => set({ project: p })}><span>See the project<b className="sr"> {p.name}</b></span><Arrow /></button>
-                    <a className="ul" href={p.github} target="_blank" rel="noreferrer">Code<b className="sr"> for {p.name} (opens in a new tab)</b></a>
+                    <button className="pill" aria-haspopup="dialog" onClick={() => set({ project: p })}><span>See the project<b className="sr"> {p.name}</b></span><Forward /></button>
+                    <a className="ul" href={p.github} target="_blank" rel="noreferrer">Code<b className="sr"> for {p.name} (opens in a new tab)</b><Arrow /></a>
                   </div>
                 </div>
               </article>
@@ -214,7 +214,7 @@ export default function Projects() {
               {projects.map((p, i) => (
                 <li key={p.id}>
                   <button aria-label={p.name} onClick={() => goStep(i)} onPointerEnter={point(i)} onPointerLeave={point(-1)} onFocus={(e) => { if (e.target.matches(":focus-visible")) W.rail = i; }} onBlur={point(-1)}>
-                    <span>{p.name}</span><b aria-hidden="true">{two(i + 1)}</b><i aria-hidden="true"><i /></i>
+                    <b aria-hidden="true">{two(i + 1)}</b><span>{p.name}</span><i aria-hidden="true"><i /></i>
                   </button>
                 </li>
               ))}

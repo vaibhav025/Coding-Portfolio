@@ -21,7 +21,7 @@ export default function Sites() {
                 <ul className="tags" aria-label="Main tools">{w.tags.map((t) => <li key={t}>{t}</li>)}</ul>
                 <div className="links">
                   {w.url && <a className="pill" href={w.url} target="_blank" rel="noreferrer"><span>Visit site<b className="sr"> {w.name} (opens in a new tab)</b></span><Arrow /></a>}
-                  {w.code && <a className={w.url ? "ul" : "pill"} href={w.code} target="_blank" rel="noreferrer"><span>Code<b className="sr"> for {w.name} (opens in a new tab)</b></span>{!w.url && <Arrow />}</a>}
+                  {w.code && <a className={w.url ? "ul" : "pill"} href={w.code} target="_blank" rel="noreferrer"><span>Code<b className="sr"> for {w.name} (opens in a new tab)</b></span><Arrow /></a>}
                 </div>
               </div>
             </li>

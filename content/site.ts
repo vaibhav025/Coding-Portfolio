@@ -28,7 +28,7 @@ export const headlines = {
   experience: { eyebrow: "Experience", sans: "Learning the work", serif: "by doing it." },
   skills: { eyebrow: "Skills", sans: "The tools", serif: "I reach for." },
   projects: { eyebrow: "Projects", sans: "Selected work,", serif: "up close." },
-  websites: { eyebrow: "Websites", sans: "Websites", serif: "I’ve worked on." },
+  websites: { eyebrow: "Websites", sans: "Client work,", serif: "on the web." },
   achievements: { eyebrow: "Track record", sans: "Two wins,", serif: "seven finals." },
   contact: { eyebrow: "Contact", sans: "Let’s build", serif: "something useful." },
 };
@@ -71,6 +71,8 @@ export const skills = [
  */
 export type Project = {
   id: string; name: string; line: string; context: string; role: string; built: string[]; stack: string[]; github: string;
+  /** Screenshot in /public/sites, shown in the project's details. */
+  image: string;
   /** Tints the light beams, the tile rim, the ticks and the rail. */
   accent: string;
   /** One short line for the tooltip and the tile's header. */
@@ -84,6 +86,25 @@ export type Project = {
 };
 export const projects: Project[] = [
   {
+    id: "sixtyfy", name: "SixtyFy", line: "Retirement planning for India, played as a daily game.",
+    context: "VihaanX (DTU) winner, Prune track", role: "UI/UX designer and team lead",
+    built: [
+      "Won the Prune sponsor track at VihaanX (DTU) 2026.",
+      "Teaches the National Pension System and personal finance through short daily quests, in English and Hindi.",
+      "An AI coach that works on placeholders: the server hides the user’s tracked figures from the model and fills them in afterwards. Requests go through Prune, which blocks prompt injection.",
+      "Market Lab: four simulators with made-up companies and virtual money, including a whole working life played one year per turn.",
+      "A tracker for savings, investments and loans, with a Readiness Score across six pillars.",
+      "The Life Road, a 3D street that grows from today to age 60 as the savings plan gets stronger.",
+      "Saved financial details are encrypted with AES-256-GCM.",
+    ],
+    stack: ["React", "TypeScript", "Vite", "Tailwind CSS", "Three.js", "FastAPI", "PostgreSQL", "Prune", "Gemini API"],
+    github: "https://github.com/vaibhav025/Vihaan10_CodeCrunchers", image: "/sites/sixtyfy.jpg",
+    accent: "#7BDCA0", short: "Your road to 60, as a game",
+    checks: ["Daily quests, XP and streaks", "Market Lab with four simulators", "Readiness Score on six pillars", "Tracked figures hidden from the AI"],
+    myRole: "UI/UX and team lead", builtWith: "React, FastAPI",
+    stats: [{ label: "Simulators", value: 4 }, { label: "Readiness pillars", value: 6 }],
+  },
+  {
     id: "rosetta", name: "Rosetta", line: "AI that explains code changes to the whole team.",
     context: "Team project", role: "UI/UX designer and team lead",
     built: [
@@ -92,7 +113,7 @@ export const projects: Project[] = [
       "Role-based workspaces, GitHub webhook ingestion, and an “Ask Why” loop that routes questions to the author.",
     ],
     stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Gemini API", "Groq", "Firestore", "Mermaid", "GitHub Webhooks", "Vercel"],
-    github: "https://github.com/vaibhav025/Rosetta",
+    github: "https://github.com/vaibhav025/Rosetta", image: "/sites/rosetta.jpg",
     accent: "#50C878", short: "One commit, explained six ways",
     checks: ["Six explanations per commit", "Checked against the real code", "Role-based workspaces", "“Ask Why” routed to the author"],
     myRole: "UI/UX and team lead", builtWith: "Next.js, Gemini API",
@@ -108,7 +129,7 @@ export const projects: Project[] = [
     ],
     stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Supabase", "Razorpay", "Cloudinary"],
     // The brief's /JugaadHub address returns 404; the public repository is JugaadHub-Final.
-    github: "https://github.com/vaibhav025/JugaadHub-Final",
+    github: "https://github.com/vaibhav025/JugaadHub-Final", image: "/sites/jugaadhub.jpg",
     accent: "#D1F2EB", short: "Lend, rent and return on campus",
     checks: ["Campus email sign-in", "Razorpay checkout and wallet", "Handover code at checkout", "Real-time chat with privacy masking"],
     myRole: "UI/UX and team lead", builtWith: "Next.js, Supabase",
@@ -123,14 +144,14 @@ export const projects: Project[] = [
       "Every status colour is paired with an icon and label.",
     ],
     stack: ["Next.js", "FastAPI", "Supabase", "Gemini API", "TinyFish agents", "Telegram Bot"],
-    github: "https://github.com/vaibhav025/HackIIITD",
+    github: "https://github.com/vaibhav025/HackIIITD", image: "/sites/shelfsense.jpg",
     accent: "#2E9C64", short: "Price and stock by pincode",
     checks: ["Live pincode heatmap", "Design system and product screens", "One-tap Telegram approval", "Icons and labels on every status colour"],
     myRole: "UI/UX designer", builtWith: "Next.js, FastAPI",
     stats: [{ label: "Marketplaces", value: 4 }, { label: "Screens designed", value: 9 }],
   },
 ];
-/** Five tiles that travel round Byte with the projects. Every name comes from the stacks and skills above. */
+/** Tiles that travel round Byte with the projects, as many as the ring has places left for. Every name comes from the stacks and skills above. */
 export const tech = [
   { id: "code", name: "Front end", short: "React, Next.js, TypeScript" },
   { id: "data", name: "Databases", short: "Supabase and Firestore" },
@@ -151,26 +172,15 @@ export type Website = {
   /** Hidden from the site until this is removed. */
   draft?: boolean;
 };
+/** Client sites only. Team projects belong in `projects`, so nothing is shown twice. */
 const allWebsites: Website[] = [
   {
     // Client work, still being built. The code belongs to the client, so there is no code link.
     id: "funfolio", name: "Funfolio", line: "Live art stalls for events across India, from caricatures to glitter bars.", role: "Client website, in progress",
     tags: ["JavaScript", "GSAP", "Supabase"], image: "/sites/funfolio.jpg", url: "https://funfolio-website.vercel.app/",
   },
-  {
-    id: "rosetta", name: "Rosetta", line: "A code change explained to a manager, as a flowchart.", role: "UI/UX designer and team lead",
-    tags: ["Next.js", "TypeScript", "Gemini API"], image: "/sites/rosetta.jpg", code: "https://github.com/vaibhav025/Rosetta",
-  },
-  {
-    id: "jugaadhub", name: "JugaadHub", line: "The front door of the campus rental marketplace.", role: "UI/UX designer and team lead",
-    tags: ["Next.js", "Supabase", "Razorpay"], image: "/sites/jugaadhub.jpg", shape: 1.7, code: "https://github.com/vaibhav025/JugaadHub-Final",
-  },
-  {
-    id: "shelfsense", name: "ShelfSense", line: "One product’s stock and price, pincode by pincode.", role: "UI/UX designer, Team CodeCrunchers",
-    tags: ["Next.js", "FastAPI", "Telegram Bot"], image: "/sites/shelfsense.jpg", code: "https://github.com/vaibhav025/HackIIITD",
-  },
 ];
-export const websitesNote = "The projects above in the browser, and one client site.";
+export const websitesNote = "The projects above were built with my teams. This one is for a client.";
 export const websites = allWebsites.filter((w) => !w.draft);
 
 export const achievements = [

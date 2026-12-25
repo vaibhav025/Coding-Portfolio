@@ -4,8 +4,8 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { S, clamp, measure, windows } from "@/lib/stage";
+import { N, W } from "@/lib/work";
 import { useStore } from "@/lib/store";
-import { W } from "@/lib/work";
 import { jumpTo, restY, scroller } from "@/lib/jump";
 import { sections } from "@/content/site";
 import desk from "@/assets/hero-desk.avif";
@@ -57,7 +57,24 @@ export default function Root() {
     };
     gsap.ticker.lagSmoothing(500, 33);
 
-    const remeasure = () => { measure(); ScrollTrigger.refresh(); };
+    // Turning a phone or tablet changes the height of everything above the reader: remember the place, and go back to it.
+    let place: { id: string; f: number; step: number } | null = null;
+    const remember = () => {
+      const m = S.marks, id = sections.map((s) => s.id).reverse().find((k) => m[k] && m[k].top <= S.raw + S.h * 0.4) ?? "home";
+      return { id, f: m[id] ? Math.max(0, (S.raw - m[id].top) / m[id].height) : 0, step: W.active };
+    };
+    const remeasure = () => {
+      const was = S.mobile, p = place; place = null;
+      measure(); ScrollTrigger.refresh();
+      const k = p && S.marks[p.id];
+      if (!p || !k || !(was || S.mobile)) return;
+      let y = k.top + p.f * k.height;
+      if (S.mobile) W.active = p.step; // the pinned page may have read another step while the layout was changing
+      if (p.id === "projects" && !html.classList.contains("no-webgl")) y = k.top - S.top + (S.mobile ? 0 : ((p.step + 0.5) / N) * (k.height - S.stageH)); // the start of the same project
+      lenis?.resize();
+      if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else window.scrollTo(0, y);
+      S.raw = S.y = y;
+    };
     /** The light page: the hero stays a picture, and every section gets a plain background. */
     const light = () => {
       const near = sections.map((s) => document.getElementById(s.id)!).reverse().find((e) => e.getBoundingClientRect().top < innerHeight * 0.5), was = near?.getBoundingClientRect().top ?? 0;
@@ -115,7 +132,7 @@ export default function Root() {
     const later = () => { if (!begun) return; clearTimeout(timer); timer = window.setTimeout(remeasure, 120); };
     // Phones resize the window when the address bar moves; only a new width matters there.
     let lastW = innerWidth;
-    const onResize = () => { if (S.mobile && innerWidth === lastW) return; lastW = innerWidth; later(); };
+    const onResize = () => { if (S.mobile && innerWidth === lastW) return; lastW = innerWidth; if (begun) place ??= remember(); later(); };
     window.addEventListener("resize", onResize);
     const ro = new ResizeObserver(later);
     ro.observe(document.querySelector("main")!);

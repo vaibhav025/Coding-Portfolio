@@ -14,14 +14,14 @@ npm run build && npm run start   # as on Cloudflare, with the contact API
 
 Everything on the page comes from `content/site.ts`.
 
-To add a website:
+To add a client website (team projects go in `projects` instead):
 
 1. Capture its screenshot: `node scripts/capture-site.mjs https://example.com example`
 2. Add an entry to `allWebsites` with `image: "/sites/example.jpg"`. Leave `url` out if there is no permanent live link.
 
 To add a project to the Projects chapter:
 
-1. Add an entry to `projects`. The counter, the number rail and the ring of tiles follow the list.
+1. Add an entry to `projects`, with its screenshot as `image`. The counter, the name rail and the ring of tiles follow the list.
 2. In `three/faces.ts`, add a glyph and a small interface under the same `id`; in `three/tiles.ts`, add its ornament.
 
 After changing facts, refresh the résumé: `node scripts/make-resume.mjs`. To use your own PDF, replace `public/Vaibhav-Singla-Resume.pdf`.

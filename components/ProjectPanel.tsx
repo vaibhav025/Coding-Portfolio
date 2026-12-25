@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { websites, type Project } from "@/content/site";
+import type { Project } from "@/content/site";
 import { useStore } from "@/lib/store";
 import { scroller } from "@/lib/jump";
 import { Arrow } from "./Icon";
@@ -10,7 +10,7 @@ export default function ProjectPanel() {
   const project = useStore((s) => s.project), set = useStore((s) => s.set), ref = useRef<HTMLDialogElement>(null);
   const keep = useRef<Project | null>(null);
   if (project) keep.current = project;
-  const p = keep.current, shot = websites.find((w) => w.id === p?.id);
+  const p = keep.current;
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -26,7 +26,7 @@ export default function ProjectPanel() {
             <p className="eyebrow">{p.context}</p>
             <h2 id="panel-title">{p.name}</h2>
             <p className="lead">{p.line}</p>
-            {shot && <img src={shot.image} alt={`Screenshot of ${p.name}`} loading="lazy" />}
+            <img src={p.image} alt={`Screenshot of ${p.name}`} loading="lazy" />
             <dl>
               <dt>My role</dt><dd>{p.role}</dd>
               <dt>What the team built</dt><dd><ul>{p.built.map((b) => <li key={b}>{b}</li>)}</ul></dd>

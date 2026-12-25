@@ -13,7 +13,7 @@ let last = ""; const cells = [];
 for (const it of items) {
   const [label, pos, js] = it.split("|"), [step, tile] = pos.split(":");
   await p.mouse.move(2, 2);
-  if (step !== last) await p.evaluate((s) => { const f = window.__folio; f.measure(); f.jump(f.S.marks.projects.top - f.S.top + ((s - 0.5) / 3) * f.W.len); }, +step);
+  if (step !== last) await p.evaluate((s) => { const f = window.__folio; f.measure(); f.jump(f.S.marks.projects.top - f.S.top + ((s - 0.5) / document.querySelectorAll(".wstep").length) * f.W.len); }, +step);
   if (js) await p.evaluate(js);
   await p.waitForTimeout(step !== last ? 1700 : tile ? 300 : 700); last = step;
   let miss = "";

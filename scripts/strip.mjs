@@ -11,7 +11,7 @@ await p.clock.install();
 await p.goto((process.env.URL ?? "http://localhost:3001") + "/?debug", { waitUntil: "load" });
 await p.waitForFunction(() => document.documentElement.classList.contains("entered"), null, { timeout: 60000 });
 await p.waitForTimeout(500);
-const run = (js) => p.evaluate(`(() => { const f = window.__folio, step = (s) => { f.measure(); f.jump(f.S.marks.projects.top - f.S.top + ((s - 0.5) / 3) * f.W.len); }, at = (v) => { f.measure(); f.jump(f.S.marks.projects.top - f.S.top + v * innerHeight); }; ${js} })()`);
+const run = (js) => p.evaluate(`(() => { const f = window.__folio, step = (s) => { f.measure(); f.jump(f.S.marks.projects.top - f.S.top + ((s - 0.5) / document.querySelectorAll(".wstep").length) * f.W.len); }, at = (v) => { f.measure(); f.jump(f.S.marks.projects.top - f.S.top + v * innerHeight); }; ${js} })()`);
 await run(start); await p.waitForTimeout(1900);
 await p.clock.pauseAt(new Date(Date.now() + 1000)).catch(() => {});
 await run(action);
