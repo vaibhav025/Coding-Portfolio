@@ -52,7 +52,7 @@ const mouse = async () => {
   ok("Close stays in view when the panel is scrolled", await p.evaluate(() => { const r = document.querySelector(".panel .close").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.height > 0; }));
   await p.click(".panel .close"); await p.waitForTimeout(400); ok("Close closes it", !(await p.isVisible(".panel[open]")));
   // rail
-  const num = p.locator(".wrail button").first(); await num.hover(); await p.waitForTimeout(900);
+  const num = p.locator(".wrail li button").first(); await num.hover(); await p.waitForTimeout(900);
   w = await W(p); ok("hovering a rail number points at that project", w.focus === 0 && w.miss < 4 && (await num.evaluate((e) => e.classList.contains("say"))), JSON.stringify([w.focus, w.miss]));
   await num.click(); await p.waitForTimeout(2200); ok("clicking it goes there", (await W(p)).active === 0 && !(await settled(p)), await settled(p));
   ok("no page errors (mouse)", !p.errs.length, p.errs.join(" | ").slice(0, 300));
@@ -76,7 +76,7 @@ const mash = async () => { // fast, interrupted and reversed step changes
 };
 const keys = async () => {
   const p = await open("/?debug"); await step(p, 1); await p.waitForTimeout(1600);
-  await p.evaluate(() => document.querySelector(".wrail button").focus()); await p.keyboard.press("Shift+Tab"); await p.keyboard.press("Tab");
+  await p.evaluate(() => document.querySelector(".wrail li button").focus()); await p.keyboard.press("Shift+Tab"); await p.keyboard.press("Tab");
   await p.keyboard.press("Tab"); await p.waitForTimeout(900); let w = await W(p);
   ok("keyboard focus on the rail points too", w.focus === 1, w.focus); await p.keyboard.press("Enter"); await p.waitForTimeout(2200);
   ok("Enter goes to that step", (await W(p)).active === 1 && !(await settled(p)), await settled(p));
@@ -93,6 +93,15 @@ const phone = async () => {
   ok("phone: tapping a tile makes Byte point at it", f === 3, f);
   w = await W(p); await p.touchscreen.tap(w.tiles[1].x, w.tiles[1].y); await p.waitForTimeout(2600); w = await W(p);
   ok("phone: tapping a project goes to it", w.active === 1, w.active);
+  const cdp = await p.context().newCDPSession(p), swipe = async (dx, dy = 0) => {
+    const touch = (type, touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    await touch("touchStart", [{ x: 195 - dx / 2, y: 600 }]); for (let i = 1; i <= 8; i++) { await touch("touchMove", [{ x: 195 - dx / 2 + (dx * i) / 8, y: 600 + (dy * i) / 8 }]); await p.waitForTimeout(16); } await touch("touchEnd", []); await p.waitForTimeout(1500);
+  }, at = async () => [(await W(p)).active, await settled(p)].join();
+  const y0 = await p.evaluate(() => scrollY); await swipe(-160, 8); ok("phone: a swipe turns to the next project", (await at()) === "2,", await at());
+  await swipe(-160); ok("phone: the last one stays", (await at()) === "2,", await at());
+  await p.tap(".wgo"); await p.waitForTimeout(1500); ok("phone: the arrow goes back", (await at()) === "1,", await at());
+  ok("phone: none of that scrolls the page", (await p.evaluate(() => scrollY)) === y0);
+  await swipe(12, -260); ok("phone: an upward swipe only scrolls", (await at()) === "1," && (await p.evaluate(() => scrollY)) > y0 + 100, await at());
   ok("no page errors (phone)", !p.errs.length, p.errs.join(" | ").slice(0, 300));
   const q = await open("/?nogl"); await q.evaluate(() => document.querySelector("#projects").scrollIntoView()); await q.waitForTimeout(500); await q.screenshot({ path: ".shots/work-nogl.png" });
   const plain = (g) => g.evaluate(() => [...document.querySelectorAll(".wstep")].every((s) => { const r = s.getBoundingClientRect(), i = s.querySelector("img").getBoundingClientRect(); return r.height > 300 && i.height > 100 && getComputedStyle(s).visibility === "visible" && getComputedStyle(s.querySelector(".wt [data-roll]")).opacity === "1"; }));

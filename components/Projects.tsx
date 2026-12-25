@@ -9,6 +9,7 @@ import { Arrow } from "./Icon";
 import Roll, { split } from "./Roll";
 import TapCursor from "./TapCursor";
 
+const Chevron = () => <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" /></svg>;
 const two = (n: number) => String(n).padStart(2, "0");
 const Tick = () => <svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" /><path d="M6.6 11.3l3 2.9 5.7-6.1" pathLength={1} /></svg>;
 
@@ -65,22 +66,34 @@ export default function Projects() {
   useEffect(() => {
     const el = root.current!, swap = makeSwap(el), html = document.documentElement;
     const tinted = [...el.querySelectorAll<HTMLElement>(".wrail, .cur")]; // not the whole section: that would restyle every letter of every step while the colour fades
-    const nums = [...rail.current!.querySelectorAll("button")], fills = nums.map((b) => b.querySelector<HTMLElement>("i i")!);
-    let mobile: boolean | null = null, idle = 9, lastY = 0, dirty = false, plain = false, ready = false, down = true, over = false, label = -1, x = -1, y = -1;
+    const arrows = [...el.querySelectorAll<HTMLElement>(".wgo")], nums = [...rail.current!.querySelectorAll("button")], fills = nums.map((b) => b.querySelector<HTMLElement>("i i")!);
+    let mobile: boolean | null = null, idle = 9, lastY = 0, dirty = false, plain = false, ready = false, down = true, over = false, listed = false, label = -1, x = -1, y = -1;
 
     const mark = (i: number) => {
       for (const e of tinted) e.style.setProperty("--acc", projects[i].accent);
       nums.forEach((b, k) => { b.classList.toggle("on", k === i); if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+      arrows.forEach((b, k) => b.setAttribute("aria-disabled", String(i === (k ? N - 1 : 0))));
+      if (S.mobile) { const r = rail.current!, b = nums[i]; r.scrollTo({ left: b.offsetLeft - (r.clientWidth - b.offsetWidth) / 2, behavior: S.reduced ? "auto" : "smooth" }); }
     };
     const change = (i: number) => {
       W.dir = i > W.active ? 1 : -1; W.active = i; W.since = 0; W.hold = 0; W.hover = W.lock = -1;
       mark(i);
-      if (!S.mobile) { swap.show(i, W.dir); strike(0.24); }
+      if (S.mobile) slide(i); else swap.show(i, W.dir);
+      strike(0.24);
     };
+    /** Phones: the words of the next project come in from the side it lies on. */
+    const slide = (i: number) => {
+      swap.stop();
+      swap.steps.forEach((s, k) => { s.classList.toggle("on", k === i); s.querySelectorAll(".wlist li").forEach((li) => li.classList.remove("on")); });
+      gsap.fromTo(copy(i), { x: S.reduced ? 0 : 44 * W.dir, opacity: 0 }, { x: 0, opacity: 1, duration: S.reduced ? 0.2 : 0.42, ease: "power3.out", overwrite: true, clearProps: "transform,opacity" });
+      listed = true; swap.check(swap.steps[i], 0.3);
+    };
+    const copy = (i: number) => swap.steps[i].querySelector(".wcopy")!;
     const layout = () => { // called when the page switches between the stacked and the pinned form
       if (mobile !== null) swap.clear(); // the first time there is nothing to clear
       mobile = S.mobile; W.seen = false; swap.steps.forEach((s) => s.classList.remove("on", "out"));
-      if (!mobile) { W.active = read(pin.current!); swap.steps[W.active].classList.add("on"); }
+      if (!mobile) W.active = read(pin.current!);
+      swap.steps[W.active].classList.add("on"); listed = false; W.want = -1;
       mark(W.active);
     };
 
@@ -90,14 +103,10 @@ export default function Projects() {
       if (mobile !== S.mobile) layout();
       const dt = Math.min(ms / 1000, 0.05);
       if (S.mobile) {
-        let near = 1e9, i = W.active;
-        swap.steps.forEach((s, k) => {
-          const r = s.firstElementChild!.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - S.top - S.stageH / 2);
-          if (d < near) { near = d; i = k; }
-          if (!s.dataset.seen && s.querySelector(".wlist")!.getBoundingClientRect().top < S.h * 0.86) { s.dataset.seen = "1"; swap.check(s, 0.15); }
-        });
+        const s = swap.steps[W.active], r = s.firstElementChild!.getBoundingClientRect(), near = Math.abs(r.top + r.height / 2 - S.top - S.stageH / 2);
         W.gap = near;
-        if (i !== W.active) { change(i); W.seen = false; }
+        if (!listed && s.querySelector(".wlist")!.getBoundingClientRect().top < S.h * 0.86) { listed = true; swap.check(s, 0.15); }
+        if (W.want >= 0) { if (W.want !== W.active) { change(W.want); W.seen = true; } W.want = -1; }
         if (!W.seen && near < S.stageH * 0.3) { W.seen = true; strike(0.25); }
         return;
       }
@@ -137,6 +146,24 @@ export default function Projects() {
     };
     const input = () => { dirty = !S.mobile; cancelHop(); };
     const keys = (e: KeyboardEvent) => { if (/^(Arrow(Up|Down)|Page|Home|End| $)/.test(e.key)) input(); };
+    // phones: a sideways swipe turns the page. The browser keeps the vertical ones for scrolling (touch-action in the CSS).
+    const box = pin.current!, drag = { id: -1, x: 0, y: 0, dx: 0 };
+    const grab = (e: PointerEvent) => { if (S.mobile && !plain && e.isPrimary && e.pointerType !== "mouse" && !(e.target as Element).closest(".wrail")) Object.assign(drag, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0 }); };
+    const pull = (e: PointerEvent) => {
+      if (e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x; if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+      drag.dx = dx;
+      const end = dx < 0 ? W.active === N - 1 : W.active === 0;
+      gsap.set(copy(W.active), { x: dx * (end ? 0.12 : 0.4), opacity: 1 - Math.min(0.5, Math.abs(dx) / 400), overwrite: true });
+    };
+    const drop = (e: PointerEvent) => {
+      if (e.pointerId !== drag.id) return;
+      const { dx } = drag, to = W.active + (dx < 0 ? 1 : -1); drag.id = -1;
+      if (!dx) return;
+      gsap.to(copy(W.active), { x: 0, opacity: 1, duration: 0.35, ease: "power3.out", overwrite: true, clearProps: "transform,opacity" });
+      if (e.type === "pointerup" && Math.abs(dx) > 44 && to >= 0 && to < N) goStep(to);
+    };
+    box.addEventListener("pointerdown", grab); box.addEventListener("pointermove", pull); box.addEventListener("pointerup", drop); box.addEventListener("pointercancel", drop);
     gsap.ticker.add(tick);
     window.addEventListener("pointermove", move, { passive: true });
     html.addEventListener("pointerleave", gone);
@@ -146,6 +173,7 @@ export default function Projects() {
     window.addEventListener("keydown", keys);
     return () => {
       gsap.ticker.remove(tick); swap.clear();
+      box.removeEventListener("pointerdown", grab); box.removeEventListener("pointermove", pull); box.removeEventListener("pointerup", drop); box.removeEventListener("pointercancel", drop);
       window.removeEventListener("pointermove", move); html.removeEventListener("pointerleave", gone); window.removeEventListener("click", click);
       window.removeEventListener("wheel", input); window.removeEventListener("touchstart", cancelHop); window.removeEventListener("keydown", keys);
     };
@@ -181,15 +209,17 @@ export default function Projects() {
             ))}
           </div>
           <nav className="wrail" aria-label="Projects">
+            <button className="wgo" aria-label="Previous project" onClick={() => goStep(W.active - 1)}><Chevron /></button>
             <ol ref={rail}>
               {projects.map((p, i) => (
                 <li key={p.id}>
-                  <button onClick={() => goStep(i)} onPointerEnter={point(i)} onPointerLeave={point(-1)} onFocus={(e) => { if (e.target.matches(":focus-visible")) W.rail = i; }} onBlur={point(-1)}>
+                  <button aria-label={p.name} onClick={() => goStep(i)} onPointerEnter={point(i)} onPointerLeave={point(-1)} onFocus={(e) => { if (e.target.matches(":focus-visible")) W.rail = i; }} onBlur={point(-1)}>
                     <span>{p.name}</span><b aria-hidden="true">{two(i + 1)}</b><i aria-hidden="true"><i /></i>
                   </button>
                 </li>
               ))}
             </ol>
+            <button className="wgo next" aria-label="Next project" onClick={() => goStep(W.active + 1)}><Chevron /></button>
           </nav>
           <TapCursor />
         </div>

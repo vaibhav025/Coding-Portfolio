@@ -50,7 +50,7 @@ export function makeWork(byte: Byte, gl: THREE.WebGLRenderer) {
     if (S.mobile) {
       if (!slotEls.length || !slotEls[0].isConnected) slotEls = [...document.querySelectorAll<HTMLElement>(".wslot")];
       const r = slotEls[W.active]?.getBoundingClientRect();
-      if (!r || !r.width || (W.active === 0 && r.top > S.h - S.bottom)) return 0; // Skills keeps Byte until the first picture is on screen
+      if (!r || !r.width || r.top > S.h - S.bottom) return 0; // Skills keeps Byte until the first picture is on screen
       F.u = Math.min(r.width / 390, r.height / 440);
       F.ox = r.left + r.width / 2 - 195 * F.u; F.oy = r.top - S.top + r.height / 2 - 220 * F.u;
       const c = (r.top + r.height / 2 - S.top - S.stageH / 2) / S.stageH;
@@ -77,7 +77,7 @@ export function makeWork(byte: Byte, gl: THREE.WebGLRenderer) {
       aim(dt);
 
       // the carousel follows the active step through four soft filters: smooth both ways and at any interruption
-      const jump = still || (S.mobile && shown !== W.active);
+      const jump = still;
       if (S.reduced) { fade = shown === W.active ? Math.min(1, fade + dt / 0.2) : 0; f.fill(W.active); }
       else if (jump) f.fill(W.active);
       else { const k = 1 - Math.exp(-dt / 0.045); let to = W.active; for (let i = 0; i < 4; i++) { f[i] += (to - f[i]) * k; to = f[i]; } }

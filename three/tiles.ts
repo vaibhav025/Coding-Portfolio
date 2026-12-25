@@ -192,14 +192,14 @@ export function makeTiles() {
     group, tiles,
     /** `A` is the carousel's position in steps, `on` how far the chapter has arrived. */
     update(A: number, on: number, fade: number) {
-      const L = slots(), n = L.length, t = S.t;
+      const L = slots(), n = L.length, m = Math.max(n, N), t = S.t; // with more projects than places, only the ones round the active one show
       tiles.forEach((k, i) => {
-        const w = W.tiles[i], used = i < n && on > 0.01;
+        const w = W.tiles[i], rel = ((((i - A + m / 2) % m) + m) % m) - m / 2, seat = m > n ? smooth(rel, -1.6, -1) * (1 - smooth(rel, n - 2, n - 1.4)) : 1, used = i < m && on > 0.01 && seat > 0.01;
         k.root.visible = w.shown = used;
         if (k.orn) k.orn.g.visible = used && k.orna > 0.01;
         if (!used) return;
-        ringAt(L, i - A, o);
-        const near = Math.abs(((((i - A) % n) + n + n / 2) % n) - n / 2); // steps away from the active place
+        ringAt(L, m > n ? rel : i - A, o);
+        const near = Math.abs(rel); // steps away from the active place
         k.act = i < N ? 1 - smooth(near, 0.05, 0.62) : 0;
         k.ui = S.reduced ? +(i === W.active) : damp(k.ui, i === W.active && near < 0.35 ? 1 : 0, i === W.active ? 5 : 3.2, S.dt);
         w.pulse = Math.max(0, w.pulse - S.dt * 2.2);
@@ -207,7 +207,7 @@ export function makeTiles() {
         w.hot = k.hot = damp(k.hot, want, 14, S.dt);
         const grow = smooth(on, 0.12 + (i % 4) * 0.07, 0.72 + (i % 4) * 0.07), spread = 1 + (1 - on) * 0.5, cx = S.mobile ? 195 : 1290, cy = S.mobile ? 220 : 520, k1 = 1 - k.act * 0.55;
         const x = cx + (o[0] - cx) * spread + Math.sin(t * 0.42 + i * 1.7) * 6 * k1 * (S.mobile ? 0.5 : 1) - S.px * (6 + o[3] * 7), y = cy + (o[1] - cy) * spread + Math.cos(t * 0.5 + i * 2.3) * 7 * k1 * (S.mobile ? 0.5 : 1) - S.py * (4 + o[3] * 5), z = o[3] + k.hot * 0.06;
-        const s = o[2] * (1 + 0.06 * k.hot + 0.07 * Math.sin(w.pulse * Math.PI) * (i === W.active ? 0.35 : 1)) * Math.max(0.0001, grow);
+        const s = o[2] * (1 + 0.06 * k.hot + 0.07 * Math.sin(w.pulse * Math.PI) * (i === W.active ? 0.35 : 1)) * Math.max(0.0001, grow * seat);
         at(x, y, z, k.root.position);
         k.root.scale.setScalar(px(s, z));
         k.root.rotation.set(o[5] + S.py * 0.06 + Math.sin(t * 0.37 + i) * 0.035 * k1, o[4] * (1 - 0.45 * k.hot) + S.px * 0.09 + Math.sin(t * 0.31 + i * 2) * 0.05 * k1, o[6] + Math.sin(t * 0.35 + i * 1.3) * 0.03 * k1);

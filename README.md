@@ -32,6 +32,10 @@ The page opens on a black screen where Byte draws himself (`components/Intro.tsx
 
 Behind it is a picture of the hero (`assets/hero-*.avif`), which stands in until the 3D world is ready. There is no intro for links to a section, or for visitors who ask for reduced motion: there the 3D world loads at the first move, touch, scroll or key, or four seconds after loading. Devices without a graphics chip keep the light page. After changing the hero, take the pictures again with the site running: `node scripts/poster.mjs`.
 
+## Projects
+
+A project is one entry in `projects` in `content/site.ts`. On a computer the page scrolls through them; on a phone they lie side by side, to swipe or step through with the arrows, so the page stays the same length however many there are. A new project works at once with a general icon and its four points on the tile. Its own icon, diagram and ornament can be added in `three/faces.ts` and `three/tiles.ts`.
+
 ## Contact form
 
 The form sends through [Resend](https://resend.com). Create a free account with the email address that should receive messages, make an API key, and set `RESEND_API_KEY` (see `.env.example`). Without a key the form says the message was not sent and offers an email link.

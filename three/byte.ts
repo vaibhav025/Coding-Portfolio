@@ -151,6 +151,7 @@ export class Byte {
       m.color.lerpColors(a.color, b.color, t);
       m.roughness = mix(a.rough, b.rough, t); m.metalness = mix(a.metal, b.metal, t);
       m.clearcoat = Math.max(0.001, mix(a.coat, b.coat, t)); m.iridescence = Math.max(0.001, mix(a.irid, b.irid, t));
+      m.clearcoatRoughness = mix(0.7, 0.04, clamp(m.clearcoat * 4)); // a coat of almost nothing must not leave one glaring pixel
       m.envMapIntensity = mix(a.env, b.env, t);
     }
     this.u.uDuo.value = clamp(v - 3);

@@ -36,7 +36,7 @@ function glyph(id: string) {
   const c = cache[id] = canvas(256), g = c.getContext("2d")!;
   g.translate(28, 28); g.scale(2, 2);
   g.strokeStyle = g.fillStyle = "#fff"; g.lineWidth = 7; g.lineCap = g.lineJoin = "round";
-  GLYPHS[id](g);
+  (GLYPHS[id] ?? GLYPHS.code)(g); // a new project works before it has a drawing of its own
   return c;
 }
 export function glyphTexture(id: string) {
@@ -77,12 +77,12 @@ export class Face {
     if (!part) { // header
       panel(26, 24, 88, 88, 24); // the tile's own glyph shrinks into this box, see ICON
       g.fillStyle = INK; g.font = '600 43px "Inter Tight"'; g.fillText(p.name, 134, 65);
-      g.fillStyle = "rgba(190,226,214,.82)"; g.font = "500 20.5px Inter"; g.fillText(`0${this.i + 1}  ${p.short}`, 135, 97, 356);
+      g.fillStyle = "rgba(190,226,214,.82)"; g.font = "500 20.5px Inter"; g.fillText(`${String(this.i + 1).padStart(2, "0")}  ${p.short}`, 135, 97, 356);
     }
     // the live diagram
     panel(26, 130, 460, 226);
     g.save(); box(26, 130, 460, 226, 24); g.clip();
-    ({ rosetta: this.commits, jugaadhub: this.loop, shelfsense: this.heat } as Record<string, (g: G, age: number, t: number) => void>)[p.id]?.call(this, g, age, t);
+    (({ rosetta: this.commits, jugaadhub: this.loop, shelfsense: this.heat } as Record<string, (g: G, age: number, t: number) => void>)[p.id] ?? this.list).call(this, g, age, t);
     g.restore();
     // two true figures
     if (!part) p.stats.forEach((s, k) => {
@@ -106,6 +106,14 @@ export class Face {
     });
     g.restore();
     return w;
+  }
+  /** Any project without a diagram of its own: its four points, ticked one by one. */
+  private list(g: G, age: number) {
+    this.p.checks.forEach((c, i) => {
+      const y = 172 + i * 48, k = ease((age - 0.45 - i * 0.12) / 0.45);
+      g.globalAlpha = k; g.strokeStyle = EM; g.lineWidth = 2.6; ring(g, 64, y, 13); path(g, `M58 ${y}L62.5 ${y + 4.5}L70.5 ${y - 5}`);
+      g.fillStyle = "rgba(232,255,246,.92)"; g.font = "500 21px Inter"; g.fillText(c, 92, y + 7, 376); g.globalAlpha = 1;
+    });
   }
   /** Rosetta: one commit flows out to six readers. */
   private commits(g: G, age: number, t: number) {

@@ -177,7 +177,7 @@ function Scene({ w, low }: { w: Worlds; low: boolean }) {
         <planeGeometry args={[26, 9]} />
         <Mirror floor={floor} skip={noMirror} resolution={low ? 256 : 512} blur={low ? [0, 0] : [140, 50]} mixBlur={low ? 0 : 0.8} mixStrength={11} alphaMap={horizon} color="#cfe0da" />
       </mesh>
-      <EffectComposer ref={tune} multisampling={low ? 0 : 4} enableNormalPass={false}>
+      <EffectComposer ref={tune} multisampling={4} enableNormalPass={false}>
         {low ? <></> : <Bloom ref={guard} mipmapBlur luminanceThreshold={0.98} luminanceSmoothing={0.12} intensity={0.6} radius={0.72} />}
         <primitive object={grade} />
         {low ? <></> : <ChromaticAberration offset={new THREE.Vector2(0.0006, 0.0005)} radialModulation modulationOffset={0.32} />}
@@ -186,24 +186,25 @@ function Scene({ w, low }: { w: Worlds; low: boolean }) {
   );
 }
 
-/** Lower the pixel ratio if the machine cannot keep up; raise it again when it can. */
+/** Lower the pixel ratio, step by step, if the machine cannot keep up. One slow moment does not count: it takes two in a row. */
 function Adaptive({ max }: { max: number }) {
   const setDpr = useThree((s) => s.setDpr);
-  const a = useRef({ n: 0, sum: 0, dpr: max });
+  const a = useRef({ n: 0, sum: 0, slow: 0, dpr: max });
   useFrame(() => {
     const k = a.current;
     if (document.hidden || S.debug || S.warm > 0) return;
     k.sum += S.dt; k.n++;
     if (k.n < 75) return;
     const fps = k.n / k.sum; k.n = 0; k.sum = 0;
-    const next = fps < 45 ? Math.max(0.75, k.dpr - 0.25) : k.dpr;
+    k.slow = fps < 45 ? k.slow + 1 : 0;
+    const next = k.slow > 1 ? Math.max(S.low ? 1 : 0.75, k.dpr - (fps < 30 ? 0.5 : 0.25)) : k.dpr;
     if (next !== k.dpr) { k.dpr = next; setDpr(next); }
   });
   return null;
 }
 
 export default function Stage() {
-  const max = clamp(typeof window === "undefined" ? 1 : window.devicePixelRatio, 1, S.low ? 1.25 : 1.75);
+  const max = clamp(typeof window === "undefined" ? 1 : window.devicePixelRatio, 1, S.low ? 2 : 1.75);
   return (
     <Canvas
       flat frameloop="never" dpr={max} gl={{ antialias: false, powerPreference: "high-performance", stencil: false }}

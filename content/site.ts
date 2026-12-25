@@ -2,7 +2,7 @@
 
 export const site = {
   name: "Vaibhav Singla",
-  wordmark: "vaibhav",
+  wordmark: "VAIBHAV",
   tagline: "AI/ML and web developer",
   location: "Delhi, India",
   email: "singlavaibhav98@gmail.com",

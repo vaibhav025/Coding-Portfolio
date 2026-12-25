@@ -15,6 +15,7 @@ export const W = {
   len: 1, // px the stage stays pinned for
   v: 0, // scroll position in steps, 0..N
   active: 0, dir: 1,
+  want: -1, // phones: the step asked for by a swipe, an arrow, a number or a tile
   since: 9, // seconds since the last step change
   seen: false, // the first tap has been played
   // what Byte points at: a tap beats a hovered tile, which beats a hovered rail number, which beats the active tile
@@ -53,10 +54,11 @@ let hopTo = -1; // while a jump is under way the target step is already the acti
 
 export function goStep(i: number) {
   if (S.mobile) {
-    const el = document.querySelectorAll<HTMLElement>(".wstep")[i];
-    if (!el) return;
-    const y = el.getBoundingClientRect().top + window.scrollY - S.top;
-    if (scroller.lenis) scroller.lenis.scrollTo(y, { duration: 0.9 }); else window.scrollTo(0, y);
+    W.want = clamp(i, 0, N - 1);
+    const el = document.querySelector<HTMLElement>(".wrail"), top = document.getElementById("projects");
+    if (!el || !top || el.getBoundingClientRect().top > S.top) return;
+    const y = top.getBoundingClientRect().top + window.scrollY - S.top; // the reader was further down: show the new project from its start
+    if (scroller.lenis) scroller.lenis.scrollTo(y, { duration: 0.7 }); else window.scrollTo(0, y);
     return;
   }
   const y = stepY(i);
