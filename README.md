@@ -36,6 +36,10 @@ Behind it is a picture of the hero (`assets/hero-*.avif`), which stands in until
 
 A project is one entry in `projects` in `content/site.ts`. On a computer the page scrolls through them; on a phone they lie side by side, to swipe or step through with the arrows, so the page stays the same length however many there are. A new project works at once with a general icon and its four points on the tile. Its own icon, diagram and ornament can be added in `three/faces.ts` and `three/tiles.ts`.
 
+## What Byte knows
+
+`knowledge/` holds the facts for the Ask Byte assistant, which is being built on the `ask-byte` branch. One topic per file, one fact per place. Where a fact is missing, write a line starting with `TODO: `; those lines are never used in answers. After a change run `npm run knowledge`: it checks the headings, refuses phone numbers and keys, and lists the open TODOs.
+
 ## Contact form
 
 The form sends through [Resend](https://resend.com). Create a free account with the email address that should receive messages, make an API key, and set `RESEND_API_KEY` as shown under Hosting. Without a key the form says the message was not sent and offers an email link.

@@ -118,7 +118,7 @@ export const projects: Project[] = [
     id: "shelfsense", name: "ShelfSense", line: "AI price and stock intelligence for online sellers.",
     context: "HackIIITD, Team CodeCrunchers", role: "UI/UX designer",
     built: [
-      "Tracks sellers’ and rivals’ products on Zepto, Instamart, Amazon and Flipkart per pincode on a live heatmap.",
+      "Tracks sellers’ and rivals’ products on a live heatmap: Zepto and Instamart per pincode, Amazon and Flipkart per listing.",
       "I designed the UX, the design system, 9 screens and a one-tap Telegram approval flow.",
       "Every status colour is paired with an icon and label.",
     ],
