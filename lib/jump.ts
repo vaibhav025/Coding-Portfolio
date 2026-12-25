@@ -10,7 +10,8 @@ function go(y: number, instant: boolean) {
 export function jumpTo(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
-  const y = id === "home" ? 0 : el.getBoundingClientRect().top + window.scrollY - (id === "contact" ? 0 : S.mobile ? 0 : S.top * 0.5);
+  const y = id === "home" ? 0 : el.getBoundingClientRect().top + window.scrollY - (id === "contact" || S.mobile ? 0 : S.top * 0.5)
+    + (id === "websites" && !S.mobile ? S.h * 0.19 : 0); // the first screen has turned to face the reader by then
   const finish = () => {
     history.replaceState(null, "", id === "home" ? location.pathname + location.search : `#${id}`);
     const h = el.querySelector<HTMLElement>("h1,h2") ?? el;

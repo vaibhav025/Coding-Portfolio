@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { S, clamp, measure, windows } from "@/lib/stage";
 import { useStore } from "@/lib/store";
+import { W } from "@/lib/work";
 import { jumpTo, scroller } from "@/lib/jump";
 import { sections } from "@/content/site";
 
@@ -85,16 +86,17 @@ export default function Root() {
 
     // Quiet entrances for text blocks, and the drawn lines
     const ctx = gsap.context(() => {
-      if (S.reduced || !gl) return;
+      if (!gl) return;
+      gsap.to(".hero-text > *", { opacity: 0, ease: "none", scrollTrigger: { start: 0, end: () => S.h * 0.3, scrub: true } });
+      if (S.reduced) return;
       gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
         gsap.from(el, { y: 28, opacity: 0, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 88%", toggleActions: "play none none reverse" } });
       });
-      gsap.to(".hero-text > *", { opacity: 0, ease: "none", scrollTrigger: { start: 0, end: () => S.h * 0.3, scrub: true } });
       gsap.utils.toArray<HTMLElement>("[data-draw]").forEach((el) => {
         gsap.fromTo(el, { scaleY: 0 }, { scaleY: 1, ease: "none", scrollTrigger: { trigger: el, start: "top 75%", end: "bottom 60%", scrub: 0.8 } });
       });
     });
-    if (S.debug) (window as unknown as Record<string, unknown>).__folio = { S, windows, measure, jump: (y: number) => { lenis?.scrollTo(y, { immediate: true, force: true }); window.scrollTo(0, y); S.raw = S.y = y; } };
+    if (S.debug) (window as unknown as Record<string, unknown>).__folio = { S, W, windows, measure, jump: (y: number) => { lenis?.scrollTo(y, { immediate: true, force: true }); window.scrollTo(0, y); S.raw = S.y = y; } };
     return () => {
       ctx.revert(); lenis?.destroy(); scroller.lenis = null; gsap.ticker.remove(read); gsap.ticker.remove(watch);
       window.removeEventListener("resize", onResize); window.removeEventListener("pointermove", move); ro.disconnect();

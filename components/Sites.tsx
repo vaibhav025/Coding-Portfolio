@@ -13,7 +13,7 @@ export default function Sites() {
           const h = (v: number) => () => { S.hover[`site-${w.id}`] = v; };
           return (
             <li key={w.id} onPointerEnter={h(1)} onPointerLeave={h(0)} onFocus={h(1)} onBlur={h(0)}>
-              <div className="screen" data-track={`site-${w.id}`} role="img" aria-label={`Screenshot of ${w.name}`} style={{ "--img": `url(${w.image})` } as React.CSSProperties} />
+              <div className="screen" data-track={`site-${w.id}`} role="img" aria-label={`Screenshot of ${w.name}`} style={{ "--img": `url(${w.image})`, aspectRatio: w.shape } as React.CSSProperties} />
               <div className="stext">
                 <h3>{w.name}</h3>
                 <p className="lead">{w.line}</p>

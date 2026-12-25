@@ -19,6 +19,11 @@ To add a website:
 1. Capture its screenshot: `node scripts/capture-site.mjs https://example.com example`
 2. Add an entry to `allWebsites` with `image: "/sites/example.jpg"`. Leave `url` out if there is no permanent live link.
 
+To add a project to the Projects chapter:
+
+1. Add an entry to `projects`. The counter, the number rail and the ring of tiles follow the list.
+2. In `three/faces.ts`, add a glyph and a small interface under the same `id`; in `three/tiles.ts`, add its ornament.
+
 After changing facts, refresh the résumé: `node scripts/make-resume.mjs`. To use your own PDF, replace `public/Vaibhav-Singla-Resume.pdf`.
 
 ## Contact form
@@ -38,7 +43,9 @@ The form sends through [Resend](https://resend.com). Create a free account with 
 | `content/site.ts` | All facts and copy |
 | `components/` | Page sections, frame, form |
 | `three/` | The stage: Byte, the four worlds, shaders, transitions |
+| `three/work.ts` | The Projects chapter: where Byte points, with `pointer.ts` (arm and hand), `tiles.ts`, `faces.ts` and `tunnel.ts` |
 | `lib/stage.ts` | Scroll position turned into animation progress |
+| `lib/work.ts` | The Projects chapter's steps, taps and soft snapping |
 | `scripts/` | Screenshots, behaviour checks, résumé, site capture |
 
-`node scripts/check.mjs` tests a running site: keyboard use, links, form, fallbacks and frame rate.
+`node scripts/check.mjs` tests a running site: keyboard use, links, form, fallbacks and frame rate. `node scripts/check-work.mjs` tests the Projects chapter: all eight reaches, taps, rushed scrolling, phone and fallbacks.

@@ -19,7 +19,6 @@ export const S = {
   px: 0, py: 0, // damped pointer, -1..1
   tpx: 0, tpy: 0,
   vel: 0,
-  travel: 0, // 0 while a project rests, 1 halfway to the next
   warm: 0, // frames left in which every world is drawn once behind the loader
   t: 0, dt: 0.016,
   intro: 0, // hero assembly

@@ -215,6 +215,7 @@ export function makeStudio() {
         const s = signs[first + i], u = s.m.uniforms;
         u.uOn.value = smooth(Math.min(arrive, S.skills), i * 0.1, 0.5 + i * 0.1) * off; u.uLit.value = mix(0.045, 1.04, lit[i]);
         s.o.position.z = -0.9 - (i % 2) * 0.3 + lit[i] * 0.28;
+        s.o.scale.setScalar(Math.max(0.0001, 1 - smooth(S.projects, i * 0.05, 0.4 + i * 0.05))); // gone before the light of the Projects chapter can show them as dark boxes
         if (lit[i] > 0.15 && lit[i] < 0.5 && S.skill === i && !S.reduced) u.uGl.value = 0.8;
       });
     }

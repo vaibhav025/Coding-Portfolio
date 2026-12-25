@@ -54,6 +54,7 @@ const LOOKS: Look[] = [
   { color: new THREE.Color("#12332a"), rough: 0.15, metal: 0.1, coat: 1, irid: 0.25, env: 0.75, rim: new THREE.Color("#9fd9c4"), rimK: 0.8, shade: 0.35 },
   { color: new THREE.Color("#D1F2EB"), rough: 0.05, metal: 0.85, coat: 1, irid: 1, env: 0.92, rim: new THREE.Color("#ffffff"), rimK: 0.28, shade: 0 },
   { color: new THREE.Color("#0b0d0c"), rough: 0.5, metal: 0, coat: 0, irid: 0, env: 0.07, rim: new THREE.Color("#b9c4c0"), rimK: 0.8, shade: 0.3 },
+  { color: new THREE.Color("#07150f"), rough: 0.26, metal: 0.1, coat: 1, irid: 0.1, env: 0.42, rim: new THREE.Color("#9fd9c4"), rimK: 0.22, shade: 0.12 },
 ];
 
 export class Byte {
@@ -66,20 +67,28 @@ export class Byte {
   mat: THREE.MeshPhysicalMaterial;
   private visor: THREE.MeshPhysicalMaterial;
   private eyeMat = new THREE.MeshBasicMaterial({ color: "#50C878" });
-  u = { uRim: { value: new THREE.Color() }, uRimK: { value: 1 }, uShade: { value: 0 }, uWipe: { value: 99 }, uRimPow: { value: 3 } };
+  u = { uRim: { value: new THREE.Color() }, uRimK: { value: 1 }, uShade: { value: 0 }, uWipe: { value: 99 }, uRimPow: { value: 3 }, uDuo: { value: 0 } };
+  /** 0..1: how far the right hand has been swapped for the pointing glove, which hangs from its own rig. */
+  glove = 0;
+  /** 0..1: the relaxed left hand slips behind the head. */
+  tuck = 0;
+  /** Where the eyes look, -1..1 each way, and how much it counts. */
+  gaze = { x: 0, y: 0, k: 0 };
+  private skins: THREE.MeshPhysicalMaterial[] = [];
+  private inject: (m: THREE.Material) => void;
   private ang = 0; private angV = 0; private lift = 0; private liftV = 0;
   private lastYaw = 0; private lastX = 0; private lastY = 0;
   private handPos = [new THREE.Vector3(-1.42, -0.55, 0.15), new THREE.Vector3(1.42, -0.55, 0.15)];
   private blink = 2;
 
   constructor(env: THREE.Texture) {
-    const inject = (m: THREE.Material) => {
+    const inject = this.inject = (m: THREE.Material) => {
       m.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, this.u);
         s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying float vWY;")
           .replace("#include <begin_vertex>", "#include <begin_vertex>\nvWY=(modelMatrix*vec4(position,1.)).y;");
         s.fragmentShader = s.fragmentShader
-          .replace("#include <common>", "#include <common>\nvarying float vWY; uniform vec3 uRim; uniform float uRimK,uShade,uWipe,uRimPow;")
+          .replace("#include <common>", "#include <common>\nvarying float vWY; uniform vec3 uRim; uniform float uRimK,uShade,uWipe,uRimPow,uDuo;")
           .replace("#include <clipping_planes_fragment>", "if(vWY>uWipe) discard;\n#include <clipping_planes_fragment>")
           .replace("#include <opaque_fragment>", /* glsl */ `
             float nv=clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.);
@@ -88,6 +97,9 @@ export class Byte {
             float fr=pow(1.-nv,uRimPow);
             outgoingLight+=uRim*uRimK*fr*mix(.45+.55*side,side,uShade);
             outgoingLight+=uRim*smoothstep(.05,.0,uWipe-vWY)*1.5;
+            // Projects: emerald light from the left, mint from the right
+            float lf=smoothstep(.02,.95,-normal.x*.92+normal.y*.30),rt=smoothstep(.10,1.,normal.x*.90+normal.y*.34);
+            outgoingLight+=uDuo*(vec3(.080,.577,.188)*(pow(1.-nv,1.9)*lf*2.3+pow(1.-nv,6.)*.5)+vec3(.638,.888,.830)*pow(1.-nv,2.3)*rt*1.05);
             #include <opaque_fragment>`);
       };
     };
@@ -118,16 +130,33 @@ export class Byte {
     }
   }
 
-  /** 0 matte emerald, 1 dark gloss, 2 mint chrome, 3 matte black */
+  /** Another material under the same light, for the arm and the glove. */
+  twin() {
+    const m = new THREE.MeshPhysicalMaterial({ envMap: this.mat.envMap, iridescenceIOR: 1.6, clearcoatRoughness: 0.04 });
+    m.iridescenceThicknessMinimum = 120; m.iridescenceThicknessMaximum = 420;
+    m.transparent = S.reduced;
+    this.inject(m); this.skins.push(m);
+    return m;
+  }
+  /** A point on the head, in the world. Valid after pose(). */
+  point(x: number, y: number, z: number, out: THREE.Vector3) { this.body.updateWorldMatrix(true, false); return out.set(x, y, z).applyMatrix4(this.body.matrixWorld); }
+  /** The right hand's resting place, in the world. */
+  rest(out: THREE.Vector3) { return out.copy(this.handPos[0]).multiplyScalar(this.root.scale.x).add(this.root.position); }
+  blinkNow() { this.blink = 0; }
+
+  /** 0 matte emerald, 1 dark gloss, 2 mint chrome, 3 matte black, 4 dark gloss with coloured rims (Projects) */
   look(v: number) {
-    const i = Math.min(2, Math.floor(clamp(v, 0, 3))), t = clamp(v - i), a = LOOKS[i], b = LOOKS[i + 1], m = this.mat;
-    m.color.lerpColors(a.color, b.color, t);
-    m.roughness = mix(a.rough, b.rough, t); m.metalness = mix(a.metal, b.metal, t);
-    m.clearcoat = Math.max(0.001, mix(a.coat, b.coat, t)); m.iridescence = Math.max(0.001, mix(a.irid, b.irid, t));
-    m.envMapIntensity = mix(a.env, b.env, t);
+    const i = Math.min(LOOKS.length - 2, Math.floor(clamp(v, 0, LOOKS.length - 1))), t = clamp(v - i), a = LOOKS[i], b = LOOKS[i + 1];
+    for (const m of [this.mat, ...this.skins]) {
+      m.color.lerpColors(a.color, b.color, t);
+      m.roughness = mix(a.rough, b.rough, t); m.metalness = mix(a.metal, b.metal, t);
+      m.clearcoat = Math.max(0.001, mix(a.coat, b.coat, t)); m.iridescence = Math.max(0.001, mix(a.irid, b.irid, t));
+      m.envMapIntensity = mix(a.env, b.env, t);
+    }
+    this.u.uDuo.value = clamp(v - 3);
     this.u.uRim.value.lerpColors(a.rim, b.rim, t); this.u.uRimK.value = mix(a.rimK, b.rimK, t); this.u.uShade.value = mix(a.shade, b.shade, t);
-    this.u.uRimPow.value = v > 2 ? mix(3, 4.2, v - 2) : 3;
-    this.visor.envMapIntensity = v > 2 ? mix(0.55, 0.16, v - 2) : 0.55;
+    this.u.uRimPow.value = mix(3, 4.2, clamp(v - 2));
+    this.visor.envMapIntensity = mix(mix(0.55, 0.16, clamp(v - 2)), 0.4, clamp(v - 3));
   }
 
   pose(p: { x: number; y: number; z: number; s: number; yaw: number; pitch: number; roll: number; stretch: number; eye: number }) {
@@ -151,19 +180,20 @@ export class Byte {
     for (const i of [0, 1]) {
       const sd = i ? 1 : -1, tx = sd * 1.42 * c + 0.15 * s, tz = -sd * 1.42 * s + 0.15 * c;
       const ty = -0.55 + Math.sin((t * Math.PI * 2) / 3.6 - 0.9 - i * 0.4) * 0.05 + this.lift * 0.6;
-      const h = this.handPos[i];
-      h.x = damp(h.x, tx - vx * 0.035, 7, dt); h.y = damp(h.y, ty, 7, dt); h.z = damp(h.z, tz, 7, dt);
+      const h = this.handPos[i], k = i ? this.tuck : 0;
+      h.x = damp(h.x, tx * (1 - 0.62 * k) - vx * 0.035, 7, dt); h.y = damp(h.y, ty, 7, dt); h.z = damp(h.z, tz - 0.9 * k, 7, dt);
       this.hands[i].position.copy(h);
       this.hands[i].rotation.set(0, yaw, sd * 0.45 + this.ang * 0.4);
+      if (!i) { this.hands[0].visible = this.glove < 0.98; this.hands[0].scale.setScalar(Math.max(0.001, 1 - this.glove)); }
     }
     // eyes: blink and follow the pointer a little
     this.blink -= dt;
-    if (this.blink < -0.16) this.blink = 2.4 + Math.random() * 3.4;
+    if (this.blink < -0.16) this.blink = 3 + Math.random() * 3;
     const open = this.blink < 0 ? Math.abs(this.blink + 0.08) / 0.08 : 1;
     this.eyes.forEach((e, i) => {
       e.scale.y = Math.max(0.08, open);
-      e.position.x = (i ? 0.34 : -0.34) + S.px * 0.035;
-      e.position.y = 0.06 - S.py * 0.025;
+      const g = this.gaze, x = (i ? 0.34 : -0.34) + mix(S.px * 0.035, g.x * 0.13, g.k), y = 0.06 + mix(S.py * -0.025, g.y * 0.075, g.k);
+      e.position.set(x, y, surfaceZ(x, y) + 0.078);
     });
     this.eyeMat.color.copy(PAL.emerald).multiplyScalar(p.eye);
   }

@@ -61,8 +61,22 @@ export const skills = [
   { name: "Tools and design", sign: "TOOLS", tools: ["Git", "GitHub", "Vercel", "UI/UX design", "Design systems"] },
 ];
 
+/**
+ * One entry is one step of the Projects chapter: the counter, the rail and the carousel all follow this list.
+ * A new project also needs a glyph and a small interface with its id in three/faces.ts.
+ */
 export type Project = {
   id: string; name: string; line: string; context: string; role: string; built: string[]; stack: string[]; github: string;
+  /** Tints the light beams, the tile rim, the ticks and the rail. */
+  accent: string;
+  /** One short line for the tooltip and the tile's header. */
+  short: string;
+  /** Four features. Each one was checked against the project's code. */
+  checks: string[];
+  /** Short versions of the role and the stack, set large under the checklist. */
+  myRole: string; builtWith: string;
+  /** Two true figures for the tile. */
+  stats: { label: string; value: number; unit?: string }[];
 };
 export const projects: Project[] = [
   {
@@ -75,6 +89,10 @@ export const projects: Project[] = [
     ],
     stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Gemini API", "Groq", "Firestore", "Mermaid", "GitHub Webhooks", "Vercel"],
     github: "https://github.com/vaibhav025/Rosetta",
+    accent: "#50C878", short: "One commit, explained six ways",
+    checks: ["Six explanations per commit", "Checked against the real diff", "Role-based workspaces", "“Ask Why” routed to the author"],
+    myRole: "UI/UX and team lead", builtWith: "Next.js, Gemini API",
+    stats: [{ label: "Audiences", value: 6 }, { label: "Pass mark", value: 75, unit: "/100" }],
   },
   {
     id: "jugaadhub", name: "JugaadHub", line: "Campus peer-to-peer rental marketplace.",
@@ -84,9 +102,13 @@ export const projects: Project[] = [
       "Wallet and Razorpay checkout, escrow-style deposit locking, OTP-based handover.",
       "Real-time chat with privacy masking, camera-based before/after proof, role-gated admin analytics.",
     ],
-    stack: ["React", "Node.js", "Next.js", "TypeScript", "Tailwind CSS", "Supabase", "Razorpay", "Cloudinary"],
+    stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Supabase", "Razorpay", "Cloudinary"],
     // The brief's /JugaadHub address returns 404; the public repository is JugaadHub-Final.
     github: "https://github.com/vaibhav025/JugaadHub-Final",
+    accent: "#D1F2EB", short: "Lend, rent and return on campus",
+    checks: ["Campus email sign-in", "Razorpay checkout and wallet", "Handover OTP at checkout", "Real-time chat with privacy masking"],
+    myRole: "UI/UX and team lead", builtWith: "Next.js, Supabase",
+    stats: [{ label: "Ways to pay", value: 2 }, { label: "Handover OTP", value: 4, unit: "digits" }],
   },
   {
     id: "shelfsense", name: "ShelfSense", line: "AI price and stock intelligence for online sellers.",
@@ -98,14 +120,28 @@ export const projects: Project[] = [
     ],
     stack: ["Next.js", "FastAPI", "Supabase", "Gemini API", "TinyFish agents", "Telegram Bot"],
     github: "https://github.com/vaibhav025/HackIIITD",
+    accent: "#2E9C64", short: "Price and stock by pincode",
+    checks: ["Live pincode heatmap", "Design system and product screens", "One-tap Telegram approval", "Icons and labels on every status colour"],
+    myRole: "UI/UX designer", builtWith: "Next.js, FastAPI",
+    stats: [{ label: "Marketplaces", value: 4 }, { label: "To approve", value: 1, unit: "tap" }],
   },
+];
+/** Five tiles that travel round Byte with the projects. Every name comes from the stacks and skills above. */
+export const tech = [
+  { id: "code", name: "Front end", short: "React, Next.js, TypeScript" },
+  { id: "data", name: "Databases", short: "Supabase and Firestore" },
+  { id: "spark", name: "AI", short: "Gemini API and Groq" },
+  { id: "nodes", name: "Integrations", short: "GitHub, Razorpay, Telegram" },
+  { id: "grid", name: "Interface design", short: "Layouts and design systems" },
 ];
 
 export type Website = {
   /** `line` says what the screenshot shows. */
   id: string; name: string; line: string; role: string; tags: string[];
-  /** Full-page screenshot in /public/sites. Make one with: node scripts/capture-site.mjs <url> <id> */
+  /** Screenshot in /public/sites. Make one with: node scripts/capture-site.mjs <url> <id> */
   image: string;
+  /** Width over height of the browser frame, for a picture that is wider than the usual 1.5. */
+  shape?: number;
   /** Leave out when there is no permanent live link; the Visit button is then hidden. */
   url?: string; code?: string;
   /** Hidden from the site until this is removed. */
@@ -113,19 +149,22 @@ export type Website = {
 };
 const allWebsites: Website[] = [
   {
+    // Client work, still being built. The code belongs to the client, so there is no code link.
+    id: "funfolio", name: "Funfolio", line: "Live art stalls for events across India, from caricatures to glitter bars.", role: "Client website, in progress",
+    tags: ["JavaScript", "GSAP", "Supabase"], image: "/sites/funfolio.jpg", url: "https://funfolio-website.vercel.app/",
+  },
+  {
     id: "rosetta", name: "Rosetta", line: "A code change explained to a manager, as a flowchart.", role: "UI/UX designer and team lead",
     tags: ["Next.js", "TypeScript", "Gemini API"], image: "/sites/rosetta.jpg", code: "https://github.com/vaibhav025/Rosetta",
   },
   {
     id: "jugaadhub", name: "JugaadHub", line: "The front door of the campus rental marketplace.", role: "UI/UX designer and team lead",
-    tags: ["Next.js", "Supabase", "Razorpay"], image: "/sites/jugaadhub.jpg", code: "https://github.com/vaibhav025/JugaadHub-Final",
+    tags: ["Next.js", "Supabase", "Razorpay"], image: "/sites/jugaadhub.jpg", shape: 1.7, code: "https://github.com/vaibhav025/JugaadHub-Final",
   },
   {
     id: "shelfsense", name: "ShelfSense", line: "One product’s stock and price, pincode by pincode.", role: "UI/UX designer, Team CodeCrunchers",
     tags: ["Next.js", "FastAPI", "Telegram Bot"], image: "/sites/shelfsense.jpg", code: "https://github.com/vaibhav025/HackIIITD",
   },
-  // Client work: add the link, capture the screenshot, then remove `draft`.
-  { id: "funfolio", name: "Fun Folio", line: "Client website.", role: "Design and build", tags: [], image: "/sites/funfolio.jpg", draft: true },
 ];
 export const websites = allWebsites.filter((w) => !w.draft);
 

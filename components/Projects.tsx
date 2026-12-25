@@ -1,98 +1,193 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { headlines, projects, websites, type Project } from "@/content/site";
-import { S, clamp } from "@/lib/stage";
-import { useStore } from "@/lib/store";
-import { scroller } from "@/lib/jump";
-import { Arrow } from "./Icon";
-import { Head } from "./Head";
 import gsap from "gsap";
+import { headlines, projects, websites } from "@/content/site";
+import { S } from "@/lib/stage";
+import { useStore } from "@/lib/store";
+import { N, W, cancelHop, goStep, pick, press, read, snap, strike } from "@/lib/work";
+import { Arrow } from "./Icon";
+import Roll from "./Roll";
+import TapCursor from "./TapCursor";
 
-const hover = (id: string, v: number) => () => { S.hover[id] = v; };
+const two = (n: number) => String(n).padStart(2, "0");
+const Tick = () => <svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" /><path d="M6.6 11.3l3 2.9 5.7-6.1" pathLength={1} /></svg>;
+
+/** The step change. Every tween starts from wherever the text is now, so it can be interrupted or reversed at any point. */
+function makeSwap(root: HTMLElement) {
+  const steps = [...root.querySelectorAll<HTMLElement>(".wstep")];
+  let calls: gsap.core.Tween[] = [];
+  const later = (t: number, f: () => void) => { calls.push(gsap.delayedCall(t, f)); };
+  const parts = (el: HTMLElement) => ({
+    title: el.querySelectorAll(".wt .c, .wnum .c"), text: el.querySelectorAll(".wd .c"), meta: el.querySelectorAll(".wm .c, .wctx"),
+    list: el.querySelector(".wlist"), items: [...el.querySelectorAll(".wlist li")],
+  });
+  /** Four checks, one after the other. */
+  const check = (el: HTMLElement, wait: number) => parts(el).items.forEach((li, k) => later(wait + k * 0.13, () => li.classList.add("on")));
+
+  const enter = (el: HTMLElement, dir: number) => {
+    const p = parts(el), fresh = !el.classList.contains("on") && !el.classList.contains("out");
+    el.classList.remove("out"); el.classList.add("on");
+    if (S.reduced) { gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.2, overwrite: true }); p.items.forEach((li) => li.classList.add("on")); return; }
+    if (fresh) { gsap.set([p.title, p.text, p.meta], { yPercent: 64 * dir, opacity: 0 }); gsap.set(p.list, { opacity: 0 }); }
+    const to = { yPercent: 0, opacity: 1, ease: "power3.out", overwrite: true };
+    gsap.to(p.title, { ...to, duration: 0.46, delay: 0.1, stagger: 0.015 });
+    gsap.to(p.text, { ...to, duration: 0.42, delay: 0.14, stagger: { amount: 0.12 } });
+    gsap.to(p.meta, { ...to, duration: 0.42, delay: 0.16, stagger: { amount: 0.18 } });
+    gsap.to(p.list, { opacity: 1, duration: 0.25, delay: 0.2, overwrite: true });
+    check(el, 0.6);
+  };
+  const leave = (el: HTMLElement, dir: number) => {
+    if (!el.classList.contains("on") && !el.classList.contains("out")) return;
+    const p = parts(el), to = { yPercent: -64 * dir, opacity: 0, ease: "power2.inOut", overwrite: true };
+    el.classList.remove("on"); el.classList.add("out");
+    p.items.forEach((li) => li.classList.remove("on"));
+    if (S.reduced) { el.classList.remove("out"); return; }
+    gsap.to(p.title, { ...to, duration: 0.34, delay: 0.04, stagger: 0.012 });
+    gsap.to(p.text, { ...to, duration: 0.3, delay: 0.06, stagger: { amount: 0.1 } });
+    gsap.to(p.meta, { ...to, duration: 0.3, delay: 0.08, stagger: { amount: 0.12 } });
+    gsap.to(p.list, { opacity: 0, duration: 0.18, delay: 0.1, overwrite: true });
+    later(0.52, () => el.classList.remove("out"));
+  };
+  const stop = () => { calls.forEach((c) => c.kill()); calls = []; };
+  return {
+    steps, check, stop,
+    show(i: number, dir: number) { stop(); steps.forEach((el, k) => (k === i ? enter(el, dir) : leave(el, dir))); },
+    /** Put everything back to plain, readable text. */
+    clear() { stop(); gsap.set(root.querySelectorAll(".wstep, .c, .wctx, .wlist"), { clearProps: "all" }); steps.forEach((el) => el.classList.remove("on", "out")); },
+  };
+}
 
 export default function Projects() {
-  const track = useRef<HTMLDivElement>(null), outer = useRef<HTMLDivElement>(null), bar = useRef<HTMLElement>(null), head = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLElement>(null), pin = useRef<HTMLDivElement>(null), line = useRef<HTMLElement>(null), rail = useRef<HTMLOListElement>(null);
   const set = useStore((s) => s.set);
+
   useEffect(() => {
-    let x = 0;
-    const tick = () => {
-      if (!track.current || !outer.current) return;
-      if (S.mobile || document.documentElement.classList.contains("no-webgl")) { track.current.style.transform = ""; return; }
-      const r = outer.current.getBoundingClientRect(), p = clamp((S.top - r.top) / Math.max(1, r.height - S.stageH));
-      // each poster rests for a moment before the next one arrives
-      const n = projects.length - 1, v = p * n, i = Math.min(n - 1, Math.floor(v)), f = clamp((v - i - 0.2) / 0.6), e = f * f * (3 - 2 * f);
-      x = i + e;
-      S.travel = Math.sin(e * Math.PI); // the heading and Byte step aside while a poster passes
-      if (head.current) head.current.style.opacity = String(clamp(1 - S.travel * 3));
-      track.current.style.transform = `translate3d(${-x * 100}vw,0,0)`;
-      if (bar.current) bar.current.style.transform = `scaleX(${(x + 1) / projects.length})`;
+    const el = root.current!, swap = makeSwap(el), html = document.documentElement;
+    const nums = [...rail.current!.querySelectorAll("button")], fills = nums.map((b) => b.querySelector<HTMLElement>("i i")!);
+    let mobile: boolean | null = null, idle = 9, lastY = 0, dirty = false, down = true, over = false, label = -1, x = -1, y = -1;
+
+    const mark = (i: number) => {
+      el.style.setProperty("--acc", projects[i].accent);
+      nums.forEach((b, k) => { b.classList.toggle("on", k === i); if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
     };
+    const change = (i: number) => {
+      W.dir = i > W.active ? 1 : -1; W.active = i; W.since = 0; W.hold = 0; W.hover = -1;
+      mark(i);
+      if (!S.mobile) { swap.show(i, W.dir); strike(0.28); }
+    };
+    const layout = () => { // called when the page switches between the stacked and the pinned form
+      mobile = S.mobile; W.seen = false; swap.clear();
+      if (!mobile) { W.active = read(pin.current!); swap.steps[W.active].classList.add("on"); }
+      mark(W.active);
+    };
+
+    const tick = (_: number, ms: number) => {
+      if (html.classList.contains("no-webgl") || !pin.current) return;
+      if (mobile !== S.mobile) layout();
+      const dt = Math.min(ms / 1000, 0.05);
+      if (S.mobile) {
+        let near = 1e9, i = W.active;
+        swap.steps.forEach((s, k) => {
+          const r = s.firstElementChild!.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - S.top - S.stageH / 2);
+          if (d < near) { near = d; i = k; }
+          if (!s.dataset.seen && s.querySelector(".wlist")!.getBoundingClientRect().top < S.h * 0.86) { s.dataset.seen = "1"; swap.check(s, 0.15); }
+        });
+        W.gap = near;
+        if (i !== W.active) { change(i); W.seen = false; }
+        if (!W.seen && near < S.stageH * 0.3) { W.seen = true; strike(0.25); }
+        return;
+      }
+      const i = read(pin.current), near = W.gap < S.h * 0.3 && -W.gap < W.len + S.h * 0.3;
+      if (i !== W.active) { change(i); W.seen = true; }
+      else if (!W.seen && near) { W.seen = true; swap.check(swap.steps[i], 0.35); strike(0.35); }
+      if (line.current) line.current.style.transform = `scaleX(${W.v / N})`;
+      fills.forEach((f, k) => { f.style.transform = `scaleX(${Math.min(1, Math.max(0, W.v - k))})`; });
+
+      // the mouse: which tile is under it, and is it on the 3D side
+      const r = pin.current.getBoundingClientRect(), top = Math.max(S.top, r.top), bottom = Math.min(S.h - S.bottom, r.bottom);
+      const inside = x >= 0 && y > top && y < bottom && Math.abs(W.gap) < S.h * 4 && !html.classList.contains("locked");
+      W.mx = inside ? x : -1; W.my = inside ? y : -1;
+      const free = inside && !over;
+      if (W.since > 0.62 || !free) W.hover = free ? pick(x, y) : -1; // tiles on the move do not count
+      const say = W.rail >= 0 ? W.rail : W.hover < N ? W.hover : -1;
+      if (say !== label) { nums.forEach((b, k) => b.classList.toggle("say", k === say)); label = say; }
+
+      // soft snap, once a scroll the reader started has come to rest
+      const sy = window.scrollY;
+      if (Math.abs(sy - lastY) > 0.5) { idle = 0; down = sy > lastY; } else idle += dt;
+      lastY = sy;
+      if (dirty && idle > 0.17) { dirty = false; snap(down); }
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") { x = y = -1; W.mouse = false; return; }
+      x = e.clientX; y = e.clientY; W.mouse = true;
+      over = !!(e.target as Element).closest?.("a,button,dialog,.bar");
+    };
+    const gone = () => { x = y = -1; };
+    const click = (e: MouseEvent) => {
+      if ((e.target as Element).closest?.("a,button,dialog,.bar") || Math.abs(W.gap) > W.len + S.h) return;
+      const k = pick(e.clientX, e.clientY, W.mouse ? 1.06 : 1.3);
+      if (k >= 0) press(k);
+    };
+    const input = () => { dirty = !S.mobile; cancelHop(); };
+    const keys = (e: KeyboardEvent) => { if (/^(Arrow(Up|Down)|Page|Home|End| $)/.test(e.key)) input(); };
     gsap.ticker.add(tick);
-    return () => gsap.ticker.remove(tick);
+    window.addEventListener("pointermove", move, { passive: true });
+    html.addEventListener("pointerleave", gone);
+    window.addEventListener("click", click);
+    window.addEventListener("wheel", input, { passive: true });
+    window.addEventListener("touchstart", cancelHop, { passive: true });
+    window.addEventListener("keydown", keys);
+    return () => {
+      gsap.ticker.remove(tick); swap.clear();
+      window.removeEventListener("pointermove", move); html.removeEventListener("pointerleave", gone); window.removeEventListener("click", click);
+      window.removeEventListener("wheel", input); window.removeEventListener("touchstart", cancelHop); window.removeEventListener("keydown", keys);
+    };
   }, []);
-  const focusSlide = (i: number) => (e: React.FocusEvent) => {
-    if (S.mobile || !outer.current || !(e.target as HTMLElement).matches(":focus-visible")) return;
-    const r = outer.current.getBoundingClientRect(), y = scrollY + r.top - S.top + (i / (projects.length - 1)) * (r.height - S.stageH);
-    scroller.lenis ? scroller.lenis.scrollTo(y, { duration: 0.8 }) : scrollTo(0, y);
-  };
+
+  const point = (i: number) => () => { W.rail = i; };
   return (
-    <section id="projects" className="night" aria-labelledby="h-projects">
-      <div className="pin" ref={outer} style={{ "--n": projects.length } as React.CSSProperties}>
-        <div className="stick">
-          <div className="phead" ref={head}><Head id="projects" {...headlines.projects} /></div>
-          <div className="ptrack" ref={track}>
+    <section id="projects" className="night work" aria-labelledby="h-projects" ref={root} style={{ "--n": N, "--acc": projects[0].accent } as React.CSSProperties}>
+      <h2 id="h-projects" className="sr">{headlines.projects.sans} {headlines.projects.serif}</h2>
+      <div className="wpin" ref={pin}>
+        <div className="wstick">
+          <div className="wline" aria-hidden="true"><i ref={line} /></div>
+          <div className="wstack">
             {projects.map((p, i) => (
-              <article key={p.id} className="slide" onFocus={focusSlide(i)}>
-                <div className="ptext">
-                  <p className="eyebrow">{p.context}</p>
-                  <h3>{p.name}</h3>
-                  <p className="lead">{p.line}</p>
-                  <p className="role">{p.role}</p>
-                  <ul className="tags" aria-label="Main tools">{p.stack.slice(0, 5).map((t) => <li key={t}>{t}</li>)}</ul>
+              <article key={p.id} className={i ? "wstep" : "wstep on"} aria-labelledby={`w-${p.id}`} style={{ "--acc": p.accent } as React.CSSProperties}>
+                <div className="wslot" data-track={`work-${p.id}`} aria-hidden="true" />
+                <img className="wshot" src={websites.find((w) => w.id === p.id)?.image} alt={`Screenshot of ${p.name}`} loading="lazy" />
+                <div className="wcopy">
+                  <p className="weye"><span>{headlines.projects.eyebrow}</span> <span className="wnum"><b><Roll text={two(i + 1)} /></b> / {two(N)}</span> <span className="wctx">{p.context}</span></p>
+                  <h3 className="wt" id={`w-${p.id}`}><Roll text={p.name} /></h3>
+                  <p className="wd"><Roll text={p.line} by="word" /></p>
+                  <ul className="wlist">{p.checks.map((c) => <li key={c}><Tick /><span>{c}</span></li>)}</ul>
+                  <dl className="wm">
+                    <div><dt>My role</dt><dd><Roll text={p.myRole} /></dd></div>
+                    <div><dt>Built with</dt><dd><Roll text={p.builtWith} /></dd></div>
+                  </dl>
                   <div className="links">
-                    <button className="pill" onClick={() => set({ project: p })} onPointerEnter={hover(`poster-${p.id}`, 1)} onPointerLeave={hover(`poster-${p.id}`, 0)} onFocus={hover(`poster-${p.id}`, 1)} onBlur={hover(`poster-${p.id}`, 0)}><span>See the project<b className="sr"> {p.name}</b></span><Arrow /></button>
+                    <button className="pill" onClick={() => set({ project: p })}><span>See the project<b className="sr"> {p.name}</b></span><Arrow /></button>
                     <a className="ul" href={p.github} target="_blank" rel="noreferrer">Code<b className="sr"> for {p.name} (opens in a new tab)</b></a>
                   </div>
                 </div>
-                <div className="poster" data-track={`poster-${p.id}`} onClick={() => set({ project: p })} onPointerEnter={hover(`poster-${p.id}`, 1)} onPointerLeave={hover(`poster-${p.id}`, 0)} />
               </article>
             ))}
           </div>
-          <div className="pbar" aria-hidden="true"><i ref={bar} /></div>
+          <nav className="wrail" aria-label="Projects">
+            <ol ref={rail}>
+              {projects.map((p, i) => (
+                <li key={p.id}>
+                  <button onClick={() => goStep(i)} onPointerEnter={point(i)} onPointerLeave={point(-1)} onFocus={(e) => { if (e.target.matches(":focus-visible")) W.rail = i; }} onBlur={point(-1)}>
+                    <span>{p.name}</span><b aria-hidden="true">{two(i + 1)}</b><i aria-hidden="true"><i /></i>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <TapCursor />
         </div>
       </div>
     </section>
-  );
-}
-
-export function ProjectPanel() {
-  const project = useStore((s) => s.project), set = useStore((s) => s.set), ref = useRef<HTMLDialogElement>(null);
-  const keep = useRef<Project | null>(null);
-  if (project) keep.current = project;
-  const p = keep.current;
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (project && !d.open) { d.showModal(); d.scrollTop = 0; scroller.lenis?.stop(); document.documentElement.classList.add("locked"); }
-  }, [project]);
-  const closed = () => { scroller.lenis?.start(); document.documentElement.classList.remove("locked"); set({ project: null }); };
-  return (
-    <dialog ref={ref} className="panel" aria-labelledby="panel-title" data-lenis-prevent onClose={closed} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
-      {p && (
-        <div className="panel-in">
-          <button className="close" onClick={() => ref.current?.close()}>Close</button>
-          <p className="eyebrow">{p.context}</p>
-          <h2 id="panel-title">{p.name}</h2>
-          <p className="lead">{p.line}</p>
-          {websites.some((w) => w.id === p.id) && <img src={websites.find((w) => w.id === p.id)!.image} alt={`Screenshot of ${p.name}`} loading="lazy" />}
-          <dl>
-            <dt>My role</dt><dd>{p.role}</dd>
-            <dt>What was built</dt><dd><ul>{p.built.map((b) => <li key={b}>{b}</li>)}</ul></dd>
-            <dt>Stack</dt><dd>{p.stack.join(", ")}</dd>
-          </dl>
-          <a className="pill" href={p.github} target="_blank" rel="noreferrer"><span>View on GitHub<b className="sr"> (opens in a new tab)</b></span><Arrow /></a>
-        </div>
-      )}
-    </dialog>
   );
 }

@@ -13,7 +13,7 @@ const functional = async () => {
   await p.click('.dots a[href="#projects"]'); await p.waitForTimeout(1500);
   ok("dot jumps to projects", await p.evaluate(() => { const r = document.querySelector("#projects").getBoundingClientRect(); return Math.abs(r.top) < 80; }), await p.evaluate(() => String(document.querySelector("#projects").getBoundingClientRect().top)));
   ok("dot marks section", (await p.textContent(".dots .on span")) === "Projects");
-  const btn = p.locator(".slide .pill").first(); await btn.click();
+  const btn = p.locator(".wstep.on .pill"); await btn.click();
   ok("panel opens", await p.isVisible(".panel[open] h2")); ok("panel focus inside", await p.evaluate(() => !!document.activeElement.closest(".panel")));
   await p.waitForTimeout(600); await p.screenshot({ path: ".shots/panel.png" });
   await p.keyboard.press("Escape"); await p.waitForTimeout(200);

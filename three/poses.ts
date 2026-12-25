@@ -40,12 +40,10 @@ function keys(): P[] {
   );
   else k.push(
     { at: t("skills") - 0.25 * h, x: 0.93, y: 0.845, s: 0.25, yaw: -0.55, z: 0.7 },
-    { at: e("skills") - 0.8 * h, x: 0.93, y: 0.845, s: 0.25, yaw: -0.55, z: 0.7 },
-    { at: t("projects") + 0.1 * h, x: 0.945, y: 0.87, s: 0.19, yaw: -0.6, z: 0.7 },
-    { at: e("projects") - 0.9 * h, x: 0.945, y: 0.87, s: 0.19, yaw: -0.45, z: 0.7 },
-    { at: t("websites") - 0.55 * h, x: 0.945, y: 1.3, s: 0.19, yaw: -0.3, z: 0.7 },
-    { at: t("websites") - 0.45 * h, x: 0.5, y: 1.3, s: 0.14, yaw: 0, z: 0.7 },
-    { at: t("websites") - 0.1 * h, x: 0.555, y: 0.9, s: 0.12, yaw: 0, z: 0.7 },
+    { at: t("projects") - 0.3 * h, x: 0.93, y: 0.845, s: 0.25, yaw: -0.55, z: 0.7 },
+    // during Projects three/work.ts moves Byte; this is only where it comes back to
+    { at: e("projects") - 0.8 * h, x: 0.515, y: 0.9, s: 0.12, yaw: 0, z: 0.7 },
+    { at: t("websites") - 0.1 * h, x: 0.515, y: 0.9, s: 0.12, yaw: 0, z: 0.7 },
     { at: e("websites") - 0.9 * h, x: 0.5, y: 0.9, s: 0.12, yaw: 0, z: 0.7 },
   );
   k.push(
@@ -71,7 +69,7 @@ export function pose() {
   const persp = visH(z) / visH(0);
   const small = S.aspect < 0.95 ? 1 : narrow(0.75);
   return {
-    x: mix(A.x, B.x, t) * persp, y: mix(A.y, B.y, t) * persp - (S.mobile ? 0 : S.travel * smooth(S.projects, 0.5, 1) * 1.1), z,
+    x: mix(A.x, B.x, t) * persp, y: mix(A.y, B.y, t) * persp, z,
     s: mix(a.s, b.s, t) * f * persp * (y > 1.5 * S.h ? mix(1, small, 0.6) : 1),
     yaw: mix(a.yaw, b.yaw, t), pitch: mix(a.pitch ?? 0, b.pitch ?? 0, t), roll: mix(a.roll ?? 0, b.roll ?? 0, t),
     stretch: 1 + 0.065 * smooth(S.ab, 0, 0.3) * (1 - smooth(S.ab, 0.4, 0.8)), eye: mix(a.eye ?? 1.9, b.eye ?? 1.9, t),

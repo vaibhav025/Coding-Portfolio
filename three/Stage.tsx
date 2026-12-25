@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { Canvas, advance, useFrame, useThree } from "@react-three/fiber";
 import { MeshReflectorMaterial } from "@react-three/drei";
 import { Bloom, ChromaticAberration, EffectComposer } from "@react-three/postprocessing";
-import { BlendFunction, Effect } from "postprocessing";
+import { BlendFunction, Effect, type BloomEffect } from "postprocessing";
 import gsap from "gsap";
 import { S, clamp, mix, smooth, update } from "@/lib/stage";
 import { useStore } from "@/lib/store";
@@ -17,6 +17,7 @@ import { makeStudio } from "./studio";
 import { makeNight } from "./night";
 import { makeScreens } from "./screens";
 import { makeShatter } from "./shatter";
+import { makeWork } from "./work";
 import { pose } from "./poses";
 
 /** Exposure, white-out and vignette, all in one cheap full-screen step. */
@@ -41,6 +42,7 @@ function World({ low }: { low: boolean }) {
   const { gl, scene, camera, get } = useThree();
   const floor = useRef<THREE.Mesh>(null);
   const grade = useMemo(() => new GradeEffect(), []);
+  const bloom = useRef<BloomEffect>(null);
   const horizon = useMemo(() => { // the floor dissolves into the dark instead of ending in a line
     const c = document.createElement("canvas"); c.width = 4; c.height = 128;
     const g = c.getContext("2d")!, l = g.createLinearGradient(0, 0, 0, 128);
@@ -50,7 +52,8 @@ function World({ low }: { low: boolean }) {
   }, []);
   const w = useMemo(() => {
     const env = environment(gl);
-    return { back: makeBackdrop(), byte: new Byte(env), dusk: makeDusk(env), gallery: makeGallery(), studio: makeStudio(), night: makeNight(), screens: makeScreens(), shatter: makeShatter() };
+    const byte = new Byte(env);
+    return { back: makeBackdrop(), byte, work: makeWork(byte), dusk: makeDusk(env), gallery: makeGallery(), studio: makeStudio(), night: makeNight(), screens: makeScreens(gl), shatter: makeShatter() };
   }, [gl]);
   const lights = useMemo(() => {
     const hemi = new THREE.HemisphereLight("#ffffff", "#012016", 0.7), key = new THREE.DirectionalLight("#ffffff", 1.5), rim = new THREE.DirectionalLight("#D1F2EB", 3);
@@ -61,7 +64,7 @@ function World({ low }: { low: boolean }) {
   useEffect(() => {
     let alive = true;
     // Compile every world up front so the first scroll into each one is smooth.
-    const groups = [w.dusk.group, w.gallery.group, w.studio.group, w.night.group, w.screens.group];
+    const groups = [w.dusk.group, w.gallery.group, w.studio.group, w.night.group, w.screens.group, w.work.group, w.work.tunnel.mesh];
     groups.forEach((g) => (g.visible = true));
     const done = () => {
       if (!alive) return;
@@ -70,6 +73,14 @@ function World({ low }: { low: boolean }) {
     Promise.race([gl.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 6000))]).then(done, done);
     return () => { alive = false; };
   }, [w, gl, scene, camera]);
+
+  // The bloom blurs across the whole picture, so one broken pixel would black out everything. Drop such pixels first.
+  useEffect(() => {
+    const m = bloom.current?.luminanceMaterial, read = "vec4 texel=texture2D(inputBuffer,vUv);";
+    if (!m || !m.fragmentShader.includes(read)) return;
+    m.fragmentShader = m.fragmentShader.replace(read, read + "float sum=texel.r+texel.g+texel.b; if(!(sum>=0.&&sum<1e4)) texel=vec4(0.);");
+    m.needsUpdate = true;
+  }, [low]);
 
   // Drive the frame from GSAP's clock, straight after Lenis, so page and canvas never disagree.
   useEffect(() => {
@@ -84,11 +95,17 @@ function World({ low }: { low: boolean }) {
     return () => gsap.ticker.remove(tick);
   }, [get]);
 
+  // The floor's mirror pass runs first in every frame. When the floor is hidden, give it nothing to draw.
+  useFrame(() => {
+    if (floor.current && floor.current.userData.off) for (const o of [w.back.mesh, w.dusk.group, w.gallery.group, w.studio.group, w.night.group, w.screens.group, w.work.group, w.work.tunnel.mesh, w.byte.root]) o.visible = false;
+  }, -1);
+
   useFrame(() => {
     if (S.warm === 1) useStore.getState().set({ ready: true });
-    w.back.update(); w.dusk.update(); w.gallery.update(); w.studio.update(); w.night.update(); w.screens.update(); w.shatter.update();
+    w.back.mesh.visible = true; w.back.update(); w.dusk.update(); w.gallery.update(); w.studio.update(); w.night.update(); w.screens.update(); w.shatter.update();
     const p = pose();
-    const look = smooth(S.ab, 0.12, 0.5) + smooth(S.ab, 0.48, 0.88) + smooth(S.bc, 0.04, 0.4);
+    w.work.before(p);
+    const look = smooth(S.ab, 0.12, 0.5) + smooth(S.ab, 0.48, 0.88) + smooth(S.bc, 0.04, 0.4) + smooth(w.work.on, 0.1, 0.8);
     w.byte.look(look);
     if (S.reduced && S.bc > 0.4 && S.bc < 0.52) p.s *= 0.0001;
     w.byte.pose(p);
@@ -97,16 +114,19 @@ function World({ low }: { low: boolean }) {
     const cut = smooth(S.cd, 0.04, 0.12), wipe = smooth(S.cd, 0.14, 0.34);
     w.byte.u.uWipe.value = cut > 0 && wipe < 1 ? mix(99, p.y - 1.1 * p.s + wipe * 2.9 * p.s, cut > 0.98 ? 1 : 0) : 99;
     if (cut > 0.5 && wipe <= 0) w.byte.root.visible = false;
+    w.work.after();
     const gal = smooth(look, 1, 2) * (1 - smooth(look, 2, 3)), blk = smooth(look, 2, 3);
     lights.hemi.intensity = mix(mix(0.5, 0.7, gal), 0.12, blk);
     lights.key.intensity = mix(mix(2.5, 0.8, gal), 0.22, blk);
-    lights.rim.intensity = mix(mix(3.2, 1.6, gal), 1.5, blk);
+    lights.rim.intensity = mix(mix(3.2, 1.6, gal), 1.5, blk) * (1 - 0.7 * smooth(w.work.on, 0.1, 0.8));
     if (floor.current) {
-      floor.current.visible = S.bc > 0.5 && S.cd < 0.12 && !(S.mobile && S.projects + S.sites > 0.5);
+      const k = 1 - smooth(S.projects, 0, 0.7), off = !(S.bc > 0.5 && S.cd < 0.12 && !(S.mobile && S.projects + S.sites > 0.5) && k > 0.01);
+      floor.current.visible = !off; floor.current.userData.off = off; (floor.current.material as THREE.Material).opacity = k;
+      if (w.work.on > 0.995) w.back.mesh.visible = w.studio.group.visible = false; // fully covered by the tunnel
     }
     if (S.warm > 0) {
       S.warm--;
-      for (const g of [w.dusk.group, w.gallery.group, w.studio.group, w.night.group, w.screens.group]) g.traverse((o) => { o.visible = true; });
+      for (const g of [w.dusk.group, w.gallery.group, w.studio.group, w.night.group, w.screens.group, w.work.group, w.work.tunnel.mesh]) g.traverse((o) => { o.visible = true; });
       if (floor.current) floor.current.visible = true;
     }
   });
@@ -117,6 +137,7 @@ function World({ low }: { low: boolean }) {
       <primitive object={lights.hemi} /><primitive object={lights.key} /><primitive object={lights.rim} />
       <primitive object={w.dusk.group} /><primitive object={w.gallery.group} /><primitive object={w.studio.group} />
       <primitive object={w.night.group} /><primitive object={w.screens.group} />
+      <primitive object={w.work.tunnel.mesh} /><primitive object={w.work.group} />
       <primitive object={w.byte.root} />
       <primitive object={w.shatter.mesh} />
       <mesh ref={floor} rotation-x={-Math.PI / 2} position={[0, ref(0, 684, -1.6).y, -2.5]}>
@@ -126,7 +147,7 @@ function World({ low }: { low: boolean }) {
           depthScale={0} color="#cfe0da" metalness={0} roughness={1} />
       </mesh>
       <EffectComposer multisampling={low ? 0 : 4} enableNormalPass={false}>
-        {low ? <></> : <Bloom mipmapBlur luminanceThreshold={0.98} luminanceSmoothing={0.12} intensity={0.6} radius={0.72} />}
+        {low ? <></> : <Bloom ref={bloom} mipmapBlur luminanceThreshold={0.98} luminanceSmoothing={0.12} intensity={0.6} radius={0.72} />}
         <primitive object={grade} />
         {low ? <></> : <ChromaticAberration offset={new THREE.Vector2(0.0006, 0.0005)} radialModulation modulationOffset={0.32} />}
       </EffectComposer>
