@@ -49,6 +49,7 @@ export function makeNight() {
   line.position.copy(ref(364, 368)); line.rotation.z = -0.095;
   group.add(blob, shadow, line);
   return { group, update() {
+    group.visible = S.cd > 0.3; // set every frame, because Stage hides every world before the mirror pass
     lnU.uP.value = smooth(S.cd, 0.36, 0.64); lnU.uSolid.value = smooth(S.cd, 0.55, 0.8); lnU.uA.value = 1 - smooth(S.cd, 0.84, 0.97);
     line.visible = S.cd > 0.3 && S.cd < 0.99; line.position.x = ref(364, 0).x * Math.min(1, S.aspect / 1.1);
     const p = S.cd > 0.6 ? track("blob") : null;
