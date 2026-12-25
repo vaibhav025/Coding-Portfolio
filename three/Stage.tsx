@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Canvas, advance, useFrame, useThree } from "@react-three/fiber";
 import { MeshReflectorMaterial } from "@react-three/drei";
@@ -42,7 +42,6 @@ function World({ low }: { low: boolean }) {
   const { gl, scene, camera, get } = useThree();
   const floor = useRef<THREE.Mesh>(null);
   const grade = useMemo(() => new GradeEffect(), []);
-  const bloom = useRef<BloomEffect>(null);
   const horizon = useMemo(() => { // the floor dissolves into the dark instead of ending in a line
     const c = document.createElement("canvas"); c.width = 4; c.height = 128;
     const g = c.getContext("2d")!, l = g.createLinearGradient(0, 0, 0, 128);
@@ -74,13 +73,16 @@ function World({ low }: { low: boolean }) {
     return () => { alive = false; };
   }, [w, gl, scene, camera]);
 
-  // The bloom blurs across the whole picture, so one broken pixel would black out everything. Drop such pixels first.
-  useEffect(() => {
-    const m = bloom.current?.luminanceMaterial, read = "vec4 texel=texture2D(inputBuffer,vUv);";
+  // The bloom blurs across the whole picture, so a single broken pixel would black out everything. Such pixels are
+  // dropped before the blur. This is a callback ref because the composer creates its effects a render later than World.
+  const guard = useCallback((bloom: BloomEffect | null) => {
+    const m = bloom?.luminanceMaterial, read = "vec4 texel=texture2D(inputBuffer,vUv);";
     if (!m || !m.fragmentShader.includes(read)) return;
-    m.fragmentShader = m.fragmentShader.replace(read, read + "float sum=texel.r+texel.g+texel.b; if(!(sum>=0.&&sum<1e4)) texel=vec4(0.);");
+    m.fragmentShader = m.fragmentShader.replace(read, `vec4 texel = texture2D(inputBuffer, vUv);
+      if (any(equal(floatBitsToUint(texel.rgb) & 0x7f800000u, uvec3(0x7f800000u)))) texel = vec4(0.); // infinite or not a number
+    `);
     m.needsUpdate = true;
-  }, [low]);
+  }, []);
 
   // Drive the frame from GSAP's clock, straight after Lenis, so page and canvas never disagree.
   useEffect(() => {
@@ -147,7 +149,7 @@ function World({ low }: { low: boolean }) {
           depthScale={0} color="#cfe0da" metalness={0} roughness={1} />
       </mesh>
       <EffectComposer multisampling={low ? 0 : 4} enableNormalPass={false}>
-        {low ? <></> : <Bloom ref={bloom} mipmapBlur luminanceThreshold={0.98} luminanceSmoothing={0.12} intensity={0.6} radius={0.72} />}
+        {low ? <></> : <Bloom ref={guard} mipmapBlur luminanceThreshold={0.98} luminanceSmoothing={0.12} intensity={0.6} radius={0.72} />}
         <primitive object={grade} />
         {low ? <></> : <ChromaticAberration offset={new THREE.Vector2(0.0006, 0.0005)} radialModulation modulationOffset={0.32} />}
       </EffectComposer>
