@@ -7,7 +7,7 @@ One scrolling page over a persistent WebGL stage. Built with Next.js, TypeScript
 ```bash
 npm install
 npm run dev      # http://localhost:3000
-npm run build && npm run start
+npm run build && npm run start   # as on Cloudflare, with the contact API
 ```
 
 ## Change the content
@@ -38,13 +38,20 @@ A project is one entry in `projects` in `content/site.ts`. On a computer the pag
 
 ## Contact form
 
-The form sends through [Resend](https://resend.com). Create a free account with the email address that should receive messages, make an API key, and set `RESEND_API_KEY` (see `.env.example`). Without a key the form says the message was not sent and offers an email link.
+The form sends through [Resend](https://resend.com). Create a free account with the email address that should receive messages, make an API key, and set `RESEND_API_KEY` as shown under Hosting. Without a key the form says the message was not sent and offers an email link.
 
-## Deploy on Vercel
+## Hosting on Cloudflare
 
-1. Push this repository to GitHub.
-2. In Vercel, choose Add New, Project, and import it. The defaults are correct.
-3. Under Settings, Environment Variables, add `RESEND_API_KEY`, then redeploy.
+`npm run build` writes the whole site as static files to `out/`. Cloudflare serves those, and a small Worker (`worker/`) answers `/api/*`. The settings are in `wrangler.jsonc`.
+
+```bash
+npx wrangler login                        # once
+npm run deploy                            # build and publish
+npx wrangler secret put RESEND_API_KEY    # once, turns the contact form on
+npx wrangler rollback                     # go back to the version before
+```
+
+The site's address is `url` in `content/site.ts`; change it if the site moves.
 
 ## Where things are
 
@@ -56,6 +63,7 @@ The form sends through [Resend](https://resend.com). Create a free account with 
 | `three/work.ts` | The Projects chapter: where Byte points, with `pointer.ts` (arm and hand), `tiles.ts`, `faces.ts` and `tunnel.ts` |
 | `lib/stage.ts` | Scroll position turned into animation progress |
 | `lib/work.ts` | The Projects chapter's steps, taps and soft snapping |
+| `worker/` | The API behind the site: the contact form |
 | `scripts/` | Screenshots, behaviour checks, résumé, site capture |
 
 `node scripts/check.mjs` tests a running site: keyboard use, links, form, the contact shape, fallbacks and frame rate. `node scripts/check-work.mjs` tests the Projects chapter: all eight reaches, taps, rushed scrolling, phone and fallbacks.

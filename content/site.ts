@@ -2,6 +2,8 @@
 
 export const site = {
   name: "Vaibhav Singla",
+  /** Where the site lives. Used for link previews and search engines. */
+  url: "https://portfolio.vaibhav-singla-coding.workers.dev",
   wordmark: "VAIBHAV",
   tagline: "AI/ML and web developer",
   location: "Delhi, India",

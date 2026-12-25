@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { site } from "@/content/site";
 import "./globals.css";
 
-const host = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+const host = site.url;
 const title = `${site.name}, ${site.tagline}`;
 export const metadata: Metadata = {
   metadataBase: new URL(host), title, description: site.description, alternates: { canonical: "/" },
