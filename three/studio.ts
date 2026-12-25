@@ -238,7 +238,7 @@ export function makeStudio() {
       f.u.uA.value = smooth(k, 0.12, 0.4) * (1 - smooth(z, S.aspect < 0.85 ? 1.6 : 2.6, S.aspect < 0.85 ? 3.4 : 4.7)) * (1 - after / 0.6) * off; f.u.uW.value = 0.017;
     });
     gU.uT.value = t; gU.uX.value = spread; gU.uS.value = S.y / S.h * 0.25;
-    gU.uA.value = smooth(S.bc, 0.15, 0.7) * off * mix(1, mix(0.2, 0.09, media), after);
+    gU.uA.value = smooth(S.bc, 0.15, 0.7) * off * mix(1, mix(S.mobile ? 0.06 : 0.1, 0.05, media), after); // faint once there is text to read
     frac(0, 0, 0, v); void visH;
   } };
 }

@@ -3,7 +3,7 @@ import type { Project } from "@/content/site";
 
 type Store = {
   ready: boolean; // 3D is loaded
-  entered: boolean; // the loader has finished
+  entered: boolean; // the 3D world, or the light page, has taken over
   webgl: boolean | null;
   section: number;
   chip: "none" | "explore" | "gallery" | "studio";

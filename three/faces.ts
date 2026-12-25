@@ -51,37 +51,41 @@ export const UI = 0.804, ICON = [(70 / SIZE - 0.5) * UI, (0.5 - 68 / SIZE) * UI,
 /** One project's interface. Redrawn at 30 frames a second, and only while its tile is the active one. */
 export class Face {
   readonly tex: THREE.CanvasTexture;
-  private g: G; private last = -1;
+  private g: G; private last = -1; private bg: CanvasGradient; private full = false;
   constructor(private p: Project, private i: number) {
     const c = canvas(SIZE);
-    this.g = c.getContext("2d")!;
+    this.g = c.getContext("2d", { willReadFrequently: true })!; // kept in main memory: copying it out of the graphics card 30 times a second stalls the card
+    this.bg = this.g.createLinearGradient(0, 0, 160, SIZE);
+    this.bg.addColorStop(0, "#0c2a1f"); this.bg.addColorStop(0.45, "#061a13"); this.bg.addColorStop(1, "#04120d");
     this.tex = new THREE.CanvasTexture(c);
     this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.generateMipmaps = false; this.tex.minFilter = THREE.LinearFilter;
     this.draw(9, 0, true);
   }
   /** `age` is seconds since this step began; the panel fills and the figures roll in from it. */
   draw(age: number, t: number, force = false) {
-    if (!force && Math.abs(t - this.last) < 1 / 31 && age > 1.6) return;
+    if (!force && Math.abs(t - this.last) < 1 / 31 && !(age > 0.6 && age < 1.3)) return; // the rolling figures get every frame
     this.last = t;
     const { g, p } = this, box = (x: number, y: number, w: number, h: number, r: number) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
-    const bg = g.createLinearGradient(0, 0, 160, SIZE);
-    bg.addColorStop(0, "#0c2a1f"); bg.addColorStop(0.45, "#061a13"); bg.addColorStop(1, "#04120d");
-    g.fillStyle = bg; g.fillRect(0, 0, SIZE, SIZE);
+    // once everything has rolled in, only the diagram still moves, so only its box is painted again
+    const part = this.full && !force && age > 1.6;
+    this.full = !force && age > 1.6;
+    g.fillStyle = this.bg; if (part) g.fillRect(24, 128, 464, 230); else g.fillRect(0, 0, SIZE, SIZE);
     const panel = (x: number, y: number, w: number, h: number, r = 24) => {
       box(x, y, w, h, r); g.fillStyle = "rgba(209,242,235,.055)"; g.fill(); g.strokeStyle = "rgba(209,242,235,.13)"; g.lineWidth = 1.6; g.stroke();
     };
     g.textBaseline = "alphabetic"; g.textAlign = "left";
-    // header
-    panel(26, 24, 88, 88, 24); // the tile's own glyph shrinks into this box, see ICON
-    g.fillStyle = INK; g.font = '600 43px "Inter Tight"'; g.fillText(p.name, 134, 65);
-    g.fillStyle = "rgba(190,226,214,.82)"; g.font = "500 20.5px Inter"; g.fillText(`0${this.i + 1}  ${p.short}`, 135, 97, 356);
+    if (!part) { // header
+      panel(26, 24, 88, 88, 24); // the tile's own glyph shrinks into this box, see ICON
+      g.fillStyle = INK; g.font = '600 43px "Inter Tight"'; g.fillText(p.name, 134, 65);
+      g.fillStyle = "rgba(190,226,214,.82)"; g.font = "500 20.5px Inter"; g.fillText(`0${this.i + 1}  ${p.short}`, 135, 97, 356);
+    }
     // the live diagram
     panel(26, 130, 460, 226);
     g.save(); box(26, 130, 460, 226, 24); g.clip();
     ({ rosetta: this.commits, jugaadhub: this.loop, shelfsense: this.heat } as Record<string, (g: G, age: number, t: number) => void>)[p.id]?.call(this, g, age, t);
     g.restore();
     // two true figures
-    p.stats.forEach((s, k) => {
+    if (!part) p.stats.forEach((s, k) => {
       const x = 26 + k * 236;
       panel(x, 374, 224, 114);
       g.fillStyle = "rgba(190,226,214,.78)"; g.font = "500 20.5px Inter"; g.fillText(s.label, x + 20, 407);

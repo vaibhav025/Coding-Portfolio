@@ -7,7 +7,7 @@ import { N, TILES, W } from "@/lib/work";
 /** How badly a w x h box centred on x, y covers something it should not. */
 function clash(x: number, y: number, w: number, h: number, k: number) {
   const hit = (cx: number, cy: number, r: number) => Math.max(0, r + 10 - Math.hypot(Math.max(0, Math.abs(cx - x) - w / 2), Math.max(0, Math.abs(cy - y) - h / 2)));
-  let bad = 8 * (Math.max(0, S.w * 0.385 - x + w / 2) + Math.max(0, x + w / 2 + 14 - S.w) + Math.max(0, S.top + 10 - y + h / 2) + Math.max(0, y + h / 2 + 10 - S.h + S.bottom));
+  let bad = 8 * (Math.max(0, S.w * 0.41 - x + w / 2) + Math.max(0, x + w / 2 + 14 - S.w) + Math.max(0, S.top + 10 - y + h / 2) + Math.max(0, y + h / 2 + 10 - S.h + S.bottom));
   bad += 3 * hit(W.face.x, W.face.y, W.face.r);
   W.tiles.forEach((t, i) => { if (t.shown) bad += (i === k ? 0.6 : 1) * hit(t.x, t.y, t.r); });
   for (let i = 0; i <= 5; i++) { const q = i / 5; bad += 0.6 * hit(W.goal.x + (W.wrist.x - W.goal.x) * q, W.goal.y + (W.wrist.y - W.goal.y) * q, W.wrist.r * (q < 0.5 ? 0.45 : 1)); }
@@ -35,7 +35,7 @@ export default function TapCursor() {
       }
       if (!on || !dot.current || !ring.current || !tip.current) return;
       const k = W.hover, el = tip.current;
-      rx = damp(rx, W.mx, S.reduced ? 90 : 15, dt); ry = damp(ry, W.my, S.reduced ? 90 : 15, dt);
+      rx = damp(rx, W.mx, S.reduced ? 90 : 26, dt); ry = damp(ry, W.my, S.reduced ? 90 : 26, dt);
       dot.current.style.transform = `translate3d(${W.mx}px,${W.my}px,0)`;
       ring.current.style.transform = `translate3d(${rx}px,${ry}px,0)`;
       if (k !== shown) {
@@ -55,7 +55,7 @@ export default function TapCursor() {
         el.classList.add("on");
       }
       const [x, y] = spot(side, k, rx, ry);
-      tx = damp(tx, x, 13, dt); ty = damp(ty, y, 13, dt);
+      tx = damp(tx, x, 20, dt); ty = damp(ty, y, 20, dt);
       el.style.transform = `translate3d(${tx - w / 2}px,${ty - h / 2}px,0)`;
     };
     gsap.ticker.add(tick);

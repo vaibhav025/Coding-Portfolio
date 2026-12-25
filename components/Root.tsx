@@ -1,23 +1,29 @@
 "use client";
-import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
+import { useEffect, useState, type ComponentType } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { S, clamp, measure, windows } from "@/lib/stage";
 import { useStore } from "@/lib/store";
 import { W } from "@/lib/work";
-import { jumpTo, scroller } from "@/lib/jump";
+import { jumpTo, restY, scroller } from "@/lib/jump";
 import { sections } from "@/content/site";
+import desk from "@/assets/hero-desk.avif";
+import mid from "@/assets/hero-mid.avif";
+import phone from "@/assets/hero-phone.avif";
 
-const Stage = dynamic(() => import("@/three/Stage"), { ssr: false });
-
-function hasWebGL() {
-  try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; }
+/** `failIfMajorPerformanceCaveat`: a machine that would have to draw the scene without a graphics chip gets the light page. */
+function hasWebGL(force: boolean) {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: !force });
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return !!gl;
+  } catch { return false; }
 }
+const SIGNS = ["pointermove", "pointerdown", "touchstart", "wheel", "scroll", "keydown"] as const;
 
 export default function Root() {
-  const [mount, setMount] = useState(false);
+  const [Stage, setStage] = useState<ComponentType | null>(null);
   const { ready, entered, webgl, set } = useStore();
 
   useEffect(() => {
@@ -27,15 +33,10 @@ export default function Root() {
     S.reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const nav = navigator as Navigator & { deviceMemory?: number };
     S.low = q.has("low") || matchMedia("(max-width: 767px), (pointer: coarse)").matches || (nav.deviceMemory ?? 8) < 4 || (nav.hardwareConcurrency ?? 8) < 4;
-    const gl = !q.has("nogl") && hasWebGL();
-    set({ webgl: gl });
-    html.classList.toggle("no-webgl", !gl);
     html.classList.toggle("reduced", S.reduced);
     history.scrollRestoration = "manual";
     const hash = location.hash.slice(1), deep = sections.some((s) => s.id === hash && s.id !== "home");
     if (!deep) window.scrollTo(0, 0);
-    measure();
-    S.raw = S.y = window.scrollY;
 
     let lenis: Lenis | null = null;
     if (!S.reduced) {
@@ -43,19 +44,63 @@ export default function Root() {
       lenis.on("scroll", ScrollTrigger.update);
       scroller.lenis = lenis;
     }
-    const read = (time: number) => { lenis?.raf(time * 1000); S.raw = window.scrollY; };
-    gsap.ticker.add(read, false, true);
+    const read = (time: number) => {
+      lenis?.raf(time * 1000); S.raw = window.scrollY;
+      const st = useStore.getState();
+      if (!st.ready || !st.webgl) S.y = S.raw; // the 3D world smooths it once it runs
+    };
     gsap.ticker.lagSmoothing(500, 33);
 
-    const fonts = ["700 100px Archivo", "400 56px 'Inter Tight'", "italic 400 56px Newsreader"].map((f) => document.fonts.load(f));
-    Promise.race([Promise.all(fonts), new Promise((r) => setTimeout(r, 4000))]).then(() => {
-      measure();
-      if (gl) setMount(true); else set({ ready: true });
-    });
-
     const remeasure = () => { measure(); ScrollTrigger.refresh(); };
+    /** The light page: the hero stays a picture, and every section gets a plain background. */
+    const light = () => {
+      const near = sections.map((s) => document.getElementById(s.id)!).reverse().find((e) => e.getBoundingClientRect().top < innerHeight * 0.5), was = near?.getBoundingClientRect().top ?? 0;
+      set({ webgl: false, ready: true }); html.classList.add("no-webgl");
+      if (near && window.scrollY > 0) window.scrollBy(0, near.getBoundingClientRect().top - was); // some spaces have closed up: stay with the same section
+      remeasure();
+    };
+    // Quiet entrances for text blocks, and the drawn lines. Set up with the first sign of a visitor: nothing moves before that.
+    let ctx: gsap.Context | null = null;
+    const entrances = () => { ctx = gsap.context(() => {
+      gsap.to(".hero-text > *", { opacity: 0, ease: "none", scrollTrigger: { start: 0, end: () => S.h * 0.3, scrub: true } });
+      if (S.reduced) return;
+      gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
+        gsap.from(el, { y: 28, opacity: 0, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 88%", toggleActions: "play none none reverse" } });
+      });
+      gsap.utils.toArray<HTMLElement>("[data-draw]").forEach((el) => {
+        gsap.fromTo(el, { scaleY: 0 }, { scaleY: 1, ease: "none", scrollTrigger: { trigger: el, start: "top 75%", end: "bottom 60%", scrub: 0.8 } });
+      });
+    }); };
+    // The page is complete and readable without the 3D world, which is large. So that is fetched and built at the first
+    // sign of a visitor, or a few seconds after loading for someone who only looks. The hero is a picture of itself until then.
+    let gone = false, begun = false, wait = 0;
+    const start = async () => {
+      if (!(!q.has("nogl") && hasWebGL(q.has("gl") || S.debug))) { light(); return; }
+      set({ webgl: true });
+      const fonts = ["700 100px Archivo", "400 56px 'Inter Tight'", "italic 400 56px Newsreader"].map((f) => document.fonts.load(f));
+      try {
+        const [stage] = await Promise.all([import("@/three/Stage"), Promise.race([Promise.all(fonts), new Promise((r) => setTimeout(r, 4000))])]);
+        if (gone) return;
+        measure(); setStage(() => stage.default);
+      } catch { if (!gone) light(); }
+    };
+    const boot = () => {
+      if (begun) return;
+      begun = true; clearTimeout(wait); html.classList.add("live");
+      measure(); S.raw = S.y = window.scrollY; gsap.ticker.add(read, false, true); // reading positions earlier would only slow the first load
+      SIGNS.forEach((e) => window.removeEventListener(e, boot));
+      setTimeout(() => { if (!gone) { entrances(); start(); } }, 0); // let the visitor's own action through first
+    };
+    const arm = () => { wait = window.setTimeout(boot, 4000); };
+    if (S.debug || deep || q.has("nogl")) boot();
+    else {
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!begun && !gone) SIGNS.forEach((e) => window.addEventListener(e, boot, { passive: true })); })); // not on our own scroll to the top
+      if (document.readyState === "complete") arm(); else window.addEventListener("load", arm, { once: true });
+    }
+    const lost = () => light();
+    window.addEventListener("stage-lost", lost);
     let timer = 0;
-    const later = () => { clearTimeout(timer); timer = window.setTimeout(remeasure, 120); };
+    const later = () => { if (!begun) return; clearTimeout(timer); timer = window.setTimeout(remeasure, 120); };
     // Phones resize the window when the address bar moves; only a new width matters there.
     let lastW = innerWidth;
     const onResize = () => { if (S.mobile && innerWidth === lastW) return; lastW = innerWidth; later(); };
@@ -72,7 +117,7 @@ export default function Root() {
       let i = 0;
       sections.forEach((s, k) => {
         const lead = s.id === "about" ? "spacer-a" : s.id === "skills" ? "spacer-b" : s.id === "achievements" ? "spacer-c" : s.id;
-        const top = m[lead]?.top ?? 0;
+        const top = m[lead]?.top ?? 1e9;
         if (k && y >= top + (lead === "spacer-a" ? S.h * 0.65 : lead === "spacer-c" ? S.h * 0.95 : lead.startsWith("spacer") ? S.h * 0.35 : 0)) i = k;
       });
       const w = windows(), v = S.y, h = S.h;
@@ -81,48 +126,46 @@ export default function Root() {
         : v > w.bc[0] + 0.55 * (w.bc[1] - w.bc[0]) && v < (m.skills?.top ?? 0) - 0.75 * h ? "studio" : "none";
       if (i !== sec || c !== chip) { sec = i; chip = c; st.set({ section: i, chip: c as typeof st.chip }); }
     };
-    if (!gl) gsap.ticker.add(() => { S.y = S.raw; });
     gsap.ticker.add(watch);
 
-    // Quiet entrances for text blocks, and the drawn lines
-    const ctx = gsap.context(() => {
-      if (!gl) return;
-      gsap.to(".hero-text > *", { opacity: 0, ease: "none", scrollTrigger: { start: 0, end: () => S.h * 0.3, scrub: true } });
-      if (S.reduced) return;
-      gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((el) => {
-        gsap.from(el, { y: 28, opacity: 0, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 88%", toggleActions: "play none none reverse" } });
-      });
-      gsap.utils.toArray<HTMLElement>("[data-draw]").forEach((el) => {
-        gsap.fromTo(el, { scaleY: 0 }, { scaleY: 1, ease: "none", scrollTrigger: { trigger: el, start: "top 75%", end: "bottom 60%", scrub: 0.8 } });
-      });
-    });
     if (S.debug) (window as unknown as Record<string, unknown>).__folio = { S, W, windows, measure, jump: (y: number) => { lenis?.scrollTo(y, { immediate: true, force: true }); window.scrollTo(0, y); S.raw = S.y = y; } };
     return () => {
-      ctx.revert(); lenis?.destroy(); scroller.lenis = null; gsap.ticker.remove(read); gsap.ticker.remove(watch);
+      gone = true; clearTimeout(wait); window.removeEventListener("load", arm); window.removeEventListener("stage-lost", lost); SIGNS.forEach((e) => window.removeEventListener(e, boot));
+      ctx?.revert(); lenis?.destroy(); scroller.lenis = null; gsap.ticker.remove(read); gsap.ticker.remove(watch);
       window.removeEventListener("resize", onResize); window.removeEventListener("pointermove", move); ro.disconnect();
     };
   }, [set]);
 
-  // The entrance: tiles burst, then the hero assembles itself.
+  // The entrance: the picture of the hero breaks into tiles, and behind it the hero assembles itself.
   useEffect(() => {
     if (!ready || entered) return;
     const hash = location.hash.slice(1), deep = sections.some((s) => s.id === hash && s.id !== "home");
-    const loader = document.getElementById("loader");
+    const poster = document.getElementById("poster");
     const finish = () => { document.documentElement.classList.add("entered"); set({ entered: true }); };
     measure(); ScrollTrigger.refresh();
     if (deep || S.reduced || S.debug || !webgl || window.scrollY > S.h * 0.5) {
       S.intro = 1; S.shatter = 1;
-      if (deep) { const el = document.getElementById(hash)!; const y = el.getBoundingClientRect().top + window.scrollY; scroller.lenis ? scroller.lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo(0, y); S.raw = S.y = y; }
-      loader?.classList.add("fade"); finish();
+      if (deep) { const y = restY(hash); scroller.lenis ? scroller.lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo(0, y); S.raw = S.y = y; }
+      if (webgl) poster?.classList.add("fade");
+      finish();
       return;
     }
     const tl = gsap.timeline();
-    tl.set(loader, { autoAlpha: 0 }, 0.15)
+    tl.set(poster, { display: "none" }, 0.15) // by now the tiles behind it show the same picture
       .to(S, { shatter: 1, duration: 1.15, ease: "power2.out" }, 0.2)
       .to(S, { intro: 1, duration: 1.5, ease: "none" }, 0.55)
       .add(finish, 1.15);
   }, [ready, entered, webgl, set]);
 
-  return <div id="stage" aria-hidden="true">{mount && webgl && <Stage />}</div>;
+  return (
+    <div id="stage" aria-hidden="true">
+      {Stage && webgl && <Stage />}
+      <picture id="poster">
+        <source media="(max-width: 1023px) and (orientation: portrait)" srcSet={phone.src} width={phone.width} height={phone.height} />
+        <source media="(max-aspect-ratio: 33/20)" srcSet={mid.src} width={mid.width} height={mid.height} />
+        <img src={desk.src} width={desk.width} height={desk.height} alt="" fetchPriority="high" />
+      </picture>
+    </div>
+  );
 }
 export { jumpTo, clamp };

@@ -7,13 +7,13 @@ const VS = "varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelV
 function siteMaterial(tex: THREE.Texture) {
   return new THREE.ShaderMaterial({
     transparent: true,
-    uniforms: { uMap: { value: tex }, uImg: { value: 1.45 }, uAsp: { value: 1.5 }, uScroll: { value: 0 }, uA: { value: 0 }, uHot: { value: 0 }, uT: { value: 0 }, uEm: { value: PAL.emerald }, uMint: { value: PAL.mint } },
+    uniforms: { uMap: { value: tex }, uImg: { value: 1.45 }, uGot: { value: 0 }, uAsp: { value: 1.5 }, uScroll: { value: 0 }, uA: { value: 0 }, uHot: { value: 0 }, uT: { value: 0 }, uEm: { value: PAL.emerald }, uMint: { value: PAL.mint } },
     vertexShader: VS,
-    fragmentShader: `varying vec2 v; uniform sampler2D uMap; uniform float uImg,uAsp,uScroll,uA,uHot,uT; uniform vec3 uEm,uMint;
+    fragmentShader: `varying vec2 v; uniform sampler2D uMap; uniform float uImg,uGot,uAsp,uScroll,uA,uHot,uT; uniform vec3 uEm,uMint;
       void main(){ float bar=.055; vec3 c; vec2 p=v;
         if(v.y>1.-bar){ c=vec3(.006,.014,.011); vec2 q=vec2(v.x*uAsp,(v.y-(1.-bar*.5))); for(int i=0;i<3;i++){c=mix(c,mix(uEm,uMint,float(i)*.4),smoothstep(.0095,.0072,length(q-vec2(.032+float(i)*.030,0.))));}
           vec2 b=abs(q-vec2(uAsp*.5,0.))-vec2(uAsp*.18,.0); c=mix(c,vec3(.03,.06,.05),smoothstep(.0135,.0115,length(max(b,0.)))); }
-        else { float y=(1.-bar-v.y)/(1.-bar); float vis=min(1.,uImg/(uAsp/(1.-bar))); c=texture2D(uMap,vec2(v.x,1.-(y*vis+uScroll*(1.-vis)))).rgb*(.9+.12*uHot); }
+        else { float y=(1.-bar-v.y)/(1.-bar); float vis=min(1.,uImg/(uAsp/(1.-bar))); c=texture2D(uMap,vec2(v.x,1.-(y*vis+uScroll*(1.-vis)))).rgb*(.9+.12*uHot); c=mix(vec3(.004,.016,.011),c,uGot); }
         float e=min(min(v.x,1.-v.x)*uAsp,min(v.y,1.-v.y)); c=mix(c,mix(uEm*.8,uMint*1.15,uHot),smoothstep(.0048,.0026,e));
         c+=uMint*.10*smoothstep(.10,.0,abs(v.x+v.y*.35-1.7+uHot*1.6)); 
         gl_FragColor=vec4(c,uA);
@@ -54,8 +54,9 @@ export function makeScreens(gl: THREE.WebGLRenderer) {
     if (!on) return;
     for (const s of sites) {
       const r = track(s.id);
-      s.g.visible = !!r && s.got > 0;
-      if (!r || !s.got) continue;
+      s.g.visible = !!r;
+      if (!r) continue;
+      s.m.uniforms.uGot.value = damp(s.m.uniforms.uGot.value, s.got, 6, S.dt); // an empty frame until its picture is here
       s.hot = damp(s.hot, S.hover[s.id] ?? 0, 7, S.dt);
       const u = s.m.uniforms, side = s.k % 2 ? 1 : -1;
       const bob = Math.sin(S.t * 0.8 + s.k * 2) * 0.02;

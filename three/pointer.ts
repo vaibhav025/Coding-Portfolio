@@ -9,22 +9,22 @@ import type { Byte } from "./byte";
 
 /** One link along +Y. e0 and e1 round its two ends, in radii: 1 closes the end with a full dome. */
 function link(r0: number, r1: number, len: number, e0 = 0.34, e1 = 0.34) {
-  const p: THREE.Vector2[] = [new THREE.Vector2(0.0001, 0)], n = 8, a = r0 * e0, b = r1 * e1;
+  const p: THREE.Vector2[] = [new THREE.Vector2(0.0001, 0)], n = 5, a = r0 * e0, b = r1 * e1;
   for (let i = 0; i <= n; i++) { const t = (i / n) * Math.PI * 0.5; p.push(new THREE.Vector2(r0 - a + Math.sin(t) * a, a - Math.cos(t) * a)); }
   for (let i = 1; i < 6; i++) { const t = i / 6; p.push(new THREE.Vector2(mix(r0, r1, t) * (1 + 0.03 * Math.sin(t * Math.PI)), mix(a, len - b, t))); }
   for (let i = 0; i <= n; i++) { const t = (i / n) * Math.PI * 0.5; p.push(new THREE.Vector2(r1 - b + Math.cos(t) * b, len - b + Math.sin(t) * b)); }
   p.push(new THREE.Vector2(0.0001, len));
-  return new THREE.LatheGeometry(p, 40);
+  return new THREE.LatheGeometry(p, 28);
 }
 /** Rounded box, the same family of shape as Byte's head. */
 function pebble(x: number, y: number, z: number, taper: number) {
-  const g = new THREE.SphereGeometry(1, 56, 40), p = g.attributes.position, f = (a: number, e: number) => Math.sign(a) * Math.pow(Math.abs(a), e);
+  const g = new THREE.SphereGeometry(1, 44, 32), p = g.attributes.position, f = (a: number, e: number) => Math.sign(a) * Math.pow(Math.abs(a), e);
   for (let i = 0; i < p.count; i++) { const Y = f(p.getY(i), 0.7), k = mix(taper, 1, Y * 0.5 + 0.5); p.setXYZ(i, f(p.getX(i), 0.66) * x * k, Y * y, f(p.getZ(i), 0.8) * z * mix(0.92, 1, Y * 0.5 + 0.5)); }
   g.computeVertexNormals();
   return g;
 }
 /** A thin band of light, set into the groove between two links. */
-const band = (r: number, t: number) => new THREE.TorusGeometry(r, t, 10, 48).rotateX(Math.PI / 2);
+const band = (r: number, t: number) => new THREE.TorusGeometry(r, t, 6, 30).rotateX(Math.PI / 2);
 
 const BASE = new THREE.Vector3(-0.112, 0.41, 0), LEN = [0.225, 0.188, 0.177], RAD = [0.071, 0.064, 0.057];
 const BEADS = 8, UP = new THREE.Vector3(0, 1, 0), Q0 = new THREE.Quaternion();
@@ -53,7 +53,7 @@ export class Pointer {
         const j = new THREE.Group(), last = i === len.length - 1, r = rad[i], r1 = rad[i + 1] ?? r * 0.88, gap = 0.011;
         if (i) j.position.y = len[i - 1];
         parent.add(j); parent = j;
-        add(j, new THREE.SphereGeometry(r * 0.88, 28, 20));
+        add(j, new THREE.SphereGeometry(r * 0.88, 16, 12));
         joints.push({ j, ring: add(j, band(r * 0.93, 0.0072), this.ringMat) });
         if (lit && last) { // the end of the finger glows
           const body = l * 0.5;

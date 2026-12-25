@@ -1,5 +1,5 @@
 "use client";
-import { headlines, websites } from "@/content/site";
+import { headlines, websites, websitesNote } from "@/content/site";
 import { S } from "@/lib/stage";
 import { Head } from "./Head";
 import { Arrow } from "./Icon";
@@ -7,7 +7,7 @@ import { Arrow } from "./Icon";
 export default function Sites() {
   return (
     <section id="websites" className="night" aria-labelledby="h-websites">
-      <div className="wrap"><Head id="websites" {...headlines.websites} /></div>
+      <div className="wrap"><Head id="websites" {...headlines.websites} /><p className="note">{websitesNote}</p></div>
       <ul className="sites">
         {websites.map((w) => {
           const h = (v: number) => () => { S.hover[`site-${w.id}`] = v; };

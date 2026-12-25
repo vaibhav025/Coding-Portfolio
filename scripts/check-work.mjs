@@ -95,7 +95,7 @@ const phone = async () => {
   ok("phone: tapping a project goes to it", w.active === 1, w.active);
   ok("no page errors (phone)", !p.errs.length, p.errs.join(" | ").slice(0, 300));
   const q = await open("/?nogl"); await q.evaluate(() => document.querySelector("#projects").scrollIntoView()); await q.waitForTimeout(500); await q.screenshot({ path: ".shots/work-nogl.png" });
-  const plain = (g) => g.evaluate(() => [...document.querySelectorAll(".wstep")].every((s) => { const r = s.getBoundingClientRect(), i = s.querySelector("img").getBoundingClientRect(); return r.height > 300 && i.height > 100 && getComputedStyle(s).visibility === "visible" && getComputedStyle(s.querySelector(".wt .c")).opacity === "1"; }));
+  const plain = (g) => g.evaluate(() => [...document.querySelectorAll(".wstep")].every((s) => { const r = s.getBoundingClientRect(), i = s.querySelector("img").getBoundingClientRect(); return r.height > 300 && i.height > 100 && getComputedStyle(s).visibility === "visible" && getComputedStyle(s.querySelector(".wt [data-roll]")).opacity === "1"; }));
   ok("no WebGL: every project with its picture", await plain(q));
   const n = await (await b.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } })).newPage(); await n.goto(URL); ok("no JavaScript: the same", await n.isVisible("#w-shelfsense") && await n.isVisible("#w-rosetta"));
 };

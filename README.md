@@ -26,6 +26,10 @@ To add a project to the Projects chapter:
 
 After changing facts, refresh the résumé: `node scripts/make-resume.mjs`. To use your own PDF, replace `public/Vaibhav-Singla-Resume.pdf`.
 
+## How the page starts
+
+The first screen is a picture of the hero (`assets/hero-*.avif`), so the page is readable at once. The 3D world loads at the first move, touch, scroll or key, or four seconds after loading. Devices without a graphics chip keep the light page. After changing the hero, take the pictures again with the site running: `node scripts/poster.mjs`.
+
 ## Contact form
 
 The form sends through [Resend](https://resend.com). Create a free account with the email address that should receive messages, make an API key, and set `RESEND_API_KEY` (see `.env.example`). Without a key the form says the message was not sent and offers an email link.
@@ -48,4 +52,4 @@ The form sends through [Resend](https://resend.com). Create a free account with 
 | `lib/work.ts` | The Projects chapter's steps, taps and soft snapping |
 | `scripts/` | Screenshots, behaviour checks, résumé, site capture |
 
-`node scripts/check.mjs` tests a running site: keyboard use, links, form, fallbacks and frame rate. `node scripts/check-work.mjs` tests the Projects chapter: all eight reaches, taps, rushed scrolling, phone and fallbacks.
+`node scripts/check.mjs` tests a running site: keyboard use, links, form, the contact shape, fallbacks and frame rate. `node scripts/check-work.mjs` tests the Projects chapter: all eight reaches, taps, rushed scrolling, phone and fallbacks.

@@ -2,15 +2,7 @@ import * as THREE from "three";
 import { S } from "@/lib/stage";
 import { PAL } from "./util";
 
-/** Soft beams of light opening out from behind the fingertip, over a dark green well. */
-export function makeTunnel(acc: THREE.Color) {
-  const u = { uT: { value: 0 }, uA: { value: 0 }, uAsp: { value: 2 }, uC: { value: new THREE.Vector2(0.68, 0.58) }, uText: { value: 1 }, uAcc: { value: acc }, uMint: { value: PAL.mint }, uDeep: { value: PAL.deep }, uEver: { value: PAL.evergreen } };
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    // blended by hand, so it stays in the opaque pass and everything solid is drawn over it
-    uniforms: u, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false,
-    vertexShader: "varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}",
-    fragmentShader: /* glsl */ `
-      varying vec2 v; uniform float uT,uA,uAsp,uText; uniform vec2 uC; uniform vec3 uAcc,uMint,uDeep,uEver;
+const BEAMS = /* glsl */ `
       vec3 h3(float n){ return fract(sin(vec3(n*12.9898,n*78.233,n*37.719)+1.7)*43758.5453); }
       // n soft beams round the circle, each with its own width, strength and slow breath
       float beams(float a,float n,float seed,float wide){
@@ -18,13 +10,31 @@ export function makeTunnel(acc: THREE.Color) {
         for(int k=-1;k<=1;k++){ vec3 h=h3(mod(id+float(k),n)+seed); float c=float(k)+.5+(h.x-.5)*.75,w=mix(.10,.46,h.y*h.y)*wide,d=(f-c)/w;
           s+=exp(-d*d)*mix(.22,1.,h.z)*(.76+.24*sin(uT*(.22+.3*h.x)+h.y*20.)); }
         return s; }
+`;
+
+/** Soft beams of light opening out from behind the fingertip, over a dark green well. */
+export function makeTunnel(acc: THREE.Color, gl: THREE.WebGLRenderer) {
+  // The beams depend only on the angle, so each frame works them out once along a single row of pixels, not at every pixel of the stage.
+  const row = new THREE.WebGLRenderTarget(4096, 1, { type: THREE.HalfFloatType, wrapS: THREE.RepeatWrapping, depthBuffer: false }), bake = new THREE.Scene(), eye = new THREE.Camera();
+  const u = { uT: { value: 0 }, uA: { value: 0 }, uRow: { value: row.texture }, uAsp: { value: 2 }, uC: { value: new THREE.Vector2(0.68, 0.58) }, uText: { value: 1 }, uAcc: { value: acc }, uMint: { value: PAL.mint }, uDeep: { value: PAL.deep }, uEver: { value: PAL.evergreen } };
+  const strip = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: { uT: u.uT }, depthTest: false, depthWrite: false, vertexShader: "varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}",
+    fragmentShader: `varying vec2 v; uniform float uT; ${BEAMS} void main(){ gl_FragColor=vec4(beams(v.x,13.,5.,.72),beams(v.x,24.,31.,.55),beams(v.x,21.,77.,.16),1.); }`,
+  }));
+  strip.frustumCulled = false; bake.add(strip);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    // blended by hand, so it stays in the opaque pass. Drawn last there, at the very back, so it only fills what the solid things leave open
+    uniforms: u, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: false,
+    vertexShader: "varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}",
+    fragmentShader: /* glsl */ `
+      varying vec2 v; uniform float uT,uA,uAsp,uText; uniform vec2 uC; uniform vec3 uAcc,uMint,uDeep,uEver; uniform sampler2D uRow;
       void main(){
         vec2 p=(v-uC)*vec2(uAsp,1.); float r=length(p);
         float a=atan(p.y,p.x+1e-5)/6.2831853+.10*exp(-r*5.5)+uT*.0035; a=fract(a);
         float far=smoothstep(.04,.42,r);
-        float b=beams(a,13.,5.,.72)+beams(fract(a+.03*sin(uT*.05)),24.,31.,.55)*.30*smoothstep(.10,.7,r);
+        float b=texture2D(uRow,vec2(a,.5)).r+texture2D(uRow,vec2(fract(a+.03*sin(uT*.05)),.5)).g*.30*smoothstep(.10,.7,r);
         // a few faint threads curl into the centre
-        float th=beams(fract(a+.20*exp(-r*4.6)),21.,77.,.16)*exp(-r*7.)*smoothstep(.03,.14,r)*.13;
+        float th=texture2D(uRow,vec2(fract(a+.20*exp(-r*4.6)),.5)).b*exp(-r*7.)*smoothstep(.03,.14,r)*.13;
         vec3 tint=mix(uAcc,uMint,.42);
         vec3 c=mix(vec3(.0009,.0036,.0026),uEver*.36,exp(-r*1.9));
         c+=uDeep*.26*exp(-3.4*dot(p-vec2(.06,-.24),p-vec2(.06,-.24)))+uAcc*.030*exp(-r*2.6);
@@ -36,7 +46,7 @@ export function makeTunnel(acc: THREE.Color) {
         #include <colorspace_fragment>
       }`,
   }));
-  mesh.frustumCulled = false; mesh.renderOrder = -999;
+  mesh.frustumCulled = false; mesh.renderOrder = 100;
 
   // fine dust drifting in the light
   const n = 150, pos = new Float32Array(n * 3), seed = new Float32Array(n);
@@ -57,5 +67,7 @@ export function makeTunnel(acc: THREE.Color) {
     mesh.visible = dust.visible = on > 0.002;
     u.uA.value = on; u.uT.value = S.t; u.uAsp.value = S.aspect; u.uText.value = S.mobile ? 0 : 1;
     u.uC.value.set(cx / S.w, 1 - cy / S.stageH); du.uPx.value = S.stageH / 780;
+    mesh.material.blending = on > 0.9995 ? THREE.NoBlending : THREE.CustomBlending;
+    if (on > 0.002 || S.warm > 0) { const was = gl.getRenderTarget(); gl.setRenderTarget(row); gl.render(bake, eye); gl.setRenderTarget(was); }
   } };
 }

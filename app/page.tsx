@@ -1,5 +1,5 @@
 import Root from "@/components/Root";
-import { Bars, Caption, Loader } from "@/components/Frame";
+import { Bars, Caption } from "@/components/Frame";
 import { Head } from "@/components/Head";
 import Jobs from "@/components/Jobs";
 import Skills from "@/components/Skills";
@@ -21,13 +21,12 @@ export default function Page() {
   return (
     <>
       <div className="skips"><a href="#projects">Skip to projects</a><a href="#websites">Skip to websites</a><a href="#contact">Skip to contact</a></div>
-      <Loader />
       <Bars />
       <Root />
       <Caption />
       <main>
         <section id="home" aria-label="Introduction">
-          <div className="hero-text"><h1>{site.name}</h1><p>{site.intro}</p></div>
+          <div className="hero-text"><h1>{site.name}</h1><p>{site.intro}</p><p>{site.proof}</p></div>
         </section>
         <div id="spacer-a"><p className="sr">{chips.gallery}</p></div>
 
@@ -70,8 +69,8 @@ export default function Page() {
             <p className="looking">{about.looking}</p>
             <ContactForm />
             <ul className="social">
-              <li><a href={site.linkedin} {...ext}>LinkedIn</a></li><li><a href={site.github} {...ext}>GitHub</a></li>
-              <li><a href={`mailto:${site.email}`}>Email</a></li><li><a href={site.resume} {...ext}>Résumé</a></li>
+              <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
+              <li><a href={site.linkedin} {...ext}>LinkedIn</a></li><li><a href={site.github} {...ext}>GitHub</a></li><li><a href={site.resume} {...ext}>Résumé</a></li>
             </ul>
           </div>
           <p className="copy-m">{site.copyright}</p>

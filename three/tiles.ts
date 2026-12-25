@@ -204,7 +204,7 @@ export function makeTiles() {
         k.ui = S.reduced ? +(i === W.active) : damp(k.ui, i === W.active && near < 0.35 ? 1 : 0, i === W.active ? 5 : 3.2, S.dt);
         w.pulse = Math.max(0, w.pulse - S.dt * 2.2);
         const want = i === W.focus && (i !== W.active || W.hover === i) ? 1 : 0;
-        w.hot = k.hot = damp(k.hot, want, 9, S.dt);
+        w.hot = k.hot = damp(k.hot, want, 14, S.dt);
         const grow = smooth(on, 0.12 + (i % 4) * 0.07, 0.72 + (i % 4) * 0.07), spread = 1 + (1 - on) * 0.5, cx = S.mobile ? 195 : 1290, cy = S.mobile ? 220 : 520, k1 = 1 - k.act * 0.55;
         const x = cx + (o[0] - cx) * spread + Math.sin(t * 0.42 + i * 1.7) * 6 * k1 * (S.mobile ? 0.5 : 1) - S.px * (6 + o[3] * 7), y = cy + (o[1] - cy) * spread + Math.cos(t * 0.5 + i * 2.3) * 7 * k1 * (S.mobile ? 0.5 : 1) - S.py * (4 + o[3] * 5), z = o[3] + k.hot * 0.06;
         const s = o[2] * (1 + 0.06 * k.hot + 0.07 * Math.sin(w.pulse * Math.PI) * (i === W.active ? 0.35 : 1)) * Math.max(0.0001, grow);
@@ -219,7 +219,7 @@ export function makeTiles() {
         const u = k.m.uniforms;
         u.uAct.value = k.act; u.uUiA.value = smooth(k.ui, 0.22, 0.98); u.uM.value = smooth(k.ui, 0.04, 0.96); u.uHot.value = k.hot; u.uPulse.value = Math.sin(w.pulse * Math.PI); u.uFar.value = clamp(-o[3] * 0.95) * (1 - k.hot * 0.8) * (1 - k.act); u.uA.value = fade;
         u.uSheen.value = -0.34 + k.root.rotation.y * 0.9 + S.px * 0.1;
-        if (k.face && (k.ui > 0.004 || i === W.active)) k.face.draw(i === W.active && !S.reduced ? W.since : 9, S.reduced ? 3 : t);
+        if (k.face && u.uUiA.value > 0 && k.act > 0 && grow > 0) k.face.draw(i === W.active && !S.reduced ? W.since : 9, S.reduced ? 3 : t);
         if (k.halo) { const h = (k.halo.material as THREE.ShaderMaterial).uniforms.uA; h.value = (k.act * (0.85 + 0.6 * Math.sin(w.pulse * Math.PI)) + k.hot * 0.3) * k.gain * grow * fade; k.halo.visible = h.value > 0.004; }
         if (k.orn) {
           k.orna = S.reduced ? +(i === W.active) : damp(k.orna, i === W.active && near < 0.3 ? 1 : 0, i === W.active ? 4.5 : 9, S.dt);

@@ -40,8 +40,8 @@ export function strike(wait = 0, then?: () => void) {
   tl?.kill();
   if (S.reduced) { then?.(); return; }
   tl = gsap.timeline()
-    .to(W, { back: 1, duration: 0.12, ease: "power2.out" })
-    .to(W, { back: -0.14, duration: 0.1, ease: "power3.in" }, `+=${wait}`)
+    .to(W, { back: 1, duration: 0.08, ease: "power2.out" })
+    .to(W, { back: -0.14, duration: 0.07, ease: "power3.in" }, `+=${wait}`)
     .add(() => { W.pulse = 1; W.blink = true; W.tiles[W.focus].pulse = 1; then?.(); })
     .to(W, { back: 0, duration: 0.32, ease: "power2.out" });
 }
@@ -71,7 +71,7 @@ export function press(k: number) {
   W.lock = W.focus = k;
   // let the hand arrive before it taps, if it was still somewhere else
   const far = Math.hypot(W.tip.x - W.tiles[k].x, W.tip.y - W.tiles[k].y) > W.tiles[k].r * 1.6;
-  strike(far && !S.reduced ? 0.26 : 0, () => {
+  strike(far && !S.reduced ? 0.12 : 0, () => {
     W.lock = -1;
     if (k >= N) return; // tech tiles only bounce
     if (k === W.active) useStore.getState().set({ project: projects[k] });
@@ -108,7 +108,7 @@ export function aim(dt: number) {
   W.since += dt;
   W.pulse = Math.max(0, W.pulse - dt * 2.6);
   const want = W.lock >= 0 ? W.lock : W.hover >= 0 ? W.hover : W.rail;
-  if (want >= 0) { W.focus = want; W.hold = 0.25; }
+  if (want >= 0) { W.focus = want; W.hold = 0.2; }
   else if ((W.hold -= dt) <= 0) W.focus = W.active;
 }
 

@@ -19,7 +19,7 @@ export const S = {
   px: 0, py: 0, // damped pointer, -1..1
   tpx: 0, tpy: 0,
   vel: 0,
-  warm: 0, // frames left in which every world is drawn once behind the loader
+  warm: 0, // frames left in which every world is drawn once behind the picture of the hero
   t: 0, dt: 0.016,
   intro: 0, // hero assembly
   shatter: 0, // tile burst
@@ -42,10 +42,11 @@ const IDS = ["home", "spacer-a", "about", "experience", "spacer-b", "skills", "p
 export function measure() {
   S.w = window.innerWidth;
   S.h = window.innerHeight;
-  S.mobile = S.w < 768 || (S.w < 1024 && S.h > S.w); // same rule as the stacked layout in globals.css
-  S.top = S.mobile ? 52 : 62;
-  S.bottom = S.mobile ? 48 : 58;
-  S.stageH = S.h - S.top - S.bottom;
+  S.mobile = S.w < 768 || (S.w < 1024 && S.h > S.w) || S.h <= 500; // same rule as the stacked layout in globals.css
+  const stage = document.getElementById("stage"); // the bars change with the screen, and with the phone's own safe areas
+  S.top = stage?.offsetTop ?? 62;
+  S.stageH = stage?.clientHeight || S.h - 120;
+  S.bottom = S.h - S.top - S.stageH;
   S.aspect = S.w / S.stageH;
   for (const id of IDS) {
     const el = document.getElementById(id);

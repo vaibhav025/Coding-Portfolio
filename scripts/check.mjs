@@ -1,5 +1,7 @@
 // node scripts/check.mjs  behaviour checks against a running site
 import { chromium } from "playwright";
+import { createRequire } from "node:module";
+const sharp = createRequire(import.meta.url)("sharp");
 const URL = process.env.URL ?? "http://localhost:3000", out = [];
 const ok = (n, v, x = "") => out.push(`${v ? "PASS" : "FAIL"} ${n} ${x}`);
 const b = await chromium.launch({ channel: "chrome", args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] });
@@ -19,6 +21,11 @@ const functional = async () => {
   await p.keyboard.press("Escape"); await p.waitForTimeout(200);
   ok("Esc closes and returns focus", !(await p.isVisible(".panel[open]")) && (await btn.evaluate((e) => e === document.activeElement)));
   await p.click('.dots a[href="#contact"]'); await p.waitForTimeout(1500);
+  // the glass shape beside the form: something bright is there, and it moves
+  const shape = async () => { const r = await p.locator(".blob").boundingBox(); return sharp(await p.screenshot({ clip: r })).greyscale().raw().toBuffer(); };
+  const s1 = await shape(); await p.waitForTimeout(900); const s2 = await shape(), mean = s1.reduce((a, v) => a + v, 0) / s1.length;
+  const spread = Math.sqrt(s1.reduce((a, v) => a + (v - mean) ** 2, 0) / s1.length), moved = s1.reduce((a, v, i) => a + Math.abs(v - s2[i]), 0) / s1.length;
+  ok("contact shape is there and moves", spread > 8 && moved > 0.3, `spread ${spread.toFixed(1)}, moved ${moved.toFixed(2)}`);
   await p.click(".send"); ok("form validates", (await p.textContent("#name-e")) === "Add your name");
   await p.fill("#name", "Test"); await p.fill("#email", "test@example.com"); await p.fill("#message", "Hello"); await p.click(".send"); await p.waitForTimeout(1200);
   ok("no false success without a key", /did not send/.test(await p.textContent(".status"))); await p.screenshot({ path: ".shots/form.png" });
@@ -36,3 +43,4 @@ const p = await open("/"); await p.waitForTimeout(2500);
 const fps = await p.evaluate(async () => { const H = document.body.scrollHeight - innerHeight, res = {}; const spots = { hero: 0, gallery: 1.4, about: 2.2 }; for (const id of ["spacer-b", "skills", "projects", "websites", "contact"]) spots[id] = document.getElementById(id).offsetTop / innerHeight + (id === "spacer-b" ? 1 : 0);
   for (const [k, v] of Object.entries(spots)) { scrollTo(0, Math.min(H, v * innerHeight)); await new Promise((r) => setTimeout(r, 900)); let n = 0, worst = 0, last = performance.now(), t0 = last; await new Promise((r) => { const f = (t) => { n++; worst = Math.max(worst, t - last); last = t; t - t0 < 1500 ? requestAnimationFrame(f) : r(); }; requestAnimationFrame(f); }); res[k] = `${Math.round((n * 1000) / (last - t0))}fps worst ${Math.round(worst)}ms`; } return res; });
 console.log(out.join("\n")); console.log(fps); await b.close();
+process.exitCode = out.some((l) => l.startsWith("FAIL")) ? 1 : 0;

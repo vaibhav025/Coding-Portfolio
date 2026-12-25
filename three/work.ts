@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { S, clamp, damp, mix, smooth } from "@/lib/stage";
-import { W, aim } from "@/lib/work";
+import { N, W, aim } from "@/lib/work";
 import { projects } from "@/content/site";
 import { PAL } from "./util";
 import { F, at, back, px, sp, spring } from "./frame";
@@ -32,9 +32,9 @@ function makeSpark(acc: THREE.Color) {
   return { mesh, u };
 }
 
-export function makeWork(byte: Byte) {
+export function makeWork(byte: Byte, gl: THREE.WebGLRenderer) {
   const group = new THREE.Group(), acc = new THREE.Color(projects[0].accent), goal = acc.clone();
-  const air = acc.clone(), tunnel = makeTunnel(air), tiles = makeTiles(), rig = new Pointer(byte), spark = makeSpark(acc);
+  const air = acc.clone(), tunnel = makeTunnel(air, gl), tiles = makeTiles(), rig = new Pointer(byte), spark = makeSpark(acc);
   const strands = [0, 1, 2].map(() => new Ribbon(44, acc)), hand = new THREE.Group();
   // two small square handles, like the ones on a vector curve
   const sq = new THREE.BufferGeometry().setFromPoints([[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
@@ -43,14 +43,14 @@ export function makeWork(byte: Byte) {
 
   const tx = sp(1125), ty = sp(412), tz = sp(0.45), lean = sp(-0.25), twist = sp(0), bx = sp(), by = sp(), yaw = sp(-0.4), pitch = sp(0), roll = sp(0.08), gx = sp(), gy = sp();
   const f = [0, 0, 0, 0], v = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), tip = new THREE.Vector3();
-  let on = 0, near = 0, fade = 1, handFade = 1, aimed = -1, shown = -1, pullX = 0, pullY = 0, slotEls: HTMLElement[] = [], still = true;
+  let on = 0, near = 0, fade = 1, handFade = 1, aimed = -1, shown = -1, pullX = 0, pullY = 0, lead = 0, slotEls: HTMLElement[] = [], still = true;
 
   /** Where the design space sits on the stage right now. */
   function place() {
     if (S.mobile) {
       if (!slotEls.length || !slotEls[0].isConnected) slotEls = [...document.querySelectorAll<HTMLElement>(".wslot")];
       const r = slotEls[W.active]?.getBoundingClientRect();
-      if (!r || !r.width) return 0;
+      if (!r || !r.width || (W.active === 0 && r.top > S.h - S.bottom)) return 0; // Skills keeps Byte until the first picture is on screen
       F.u = Math.min(r.width / 390, r.height / 440);
       F.ox = r.left + r.width / 2 - 195 * F.u; F.oy = r.top - S.top + r.height / 2 - 220 * F.u;
       const c = (r.top + r.height / 2 - S.top - S.stageH / 2) / S.stageH;
@@ -80,9 +80,12 @@ export function makeWork(byte: Byte) {
       const jump = still || (S.mobile && shown !== W.active);
       if (S.reduced) { fade = shown === W.active ? Math.min(1, fade + dt / 0.2) : 0; f.fill(W.active); }
       else if (jump) f.fill(W.active);
-      else { const k = 1 - Math.exp(-dt / 0.062); let to = W.active; for (let i = 0; i < 4; i++) { f[i] += (to - f[i]) * k; to = f[i]; } }
+      else { const k = 1 - Math.exp(-dt / 0.045); let to = W.active; for (let i = 0; i < 4; i++) { f[i] += (to - f[i]) * k; to = f[i]; } }
       shown = W.active;
-      tiles.update(f[3], on, S.reduced ? fade : 1);
+      // every notch of the wheel shows at once: the ring leans a little towards the step the reader is scrolling to
+      const lean1 = S.mobile || S.reduced || jump ? 0 : 0.05 * clamp(2 * (clamp(W.v - 0.5, 0, N - 1) - f[3]), -1, 1);
+      lead = jump ? 0 : lead + (lean1 - lead) * (1 - Math.exp(-dt / 0.05));
+      tiles.update(f[3] + lead, on, S.reduced ? fade : 1);
       const flying = Math.min(1, Math.abs(f[3] - W.active) * 2);
 
       // the finger's target
@@ -104,8 +107,8 @@ export function makeWork(byte: Byte) {
       const lift = 0.3 * smooth(base, 40, 260); // clear of the tiles while travelling
       const snapTo = still || S.reduced || jump;
       const go = (s: typeof tx, to: number, w: number, z: number) => { if (snapTo) { s.x = to; s.v = 0; } else spring(s, to, w, z, dt); return s.x; };
-      go(tx, gX, 13.2, 0.72); go(ty, gY, 13.2, 0.72); go(tz, v.z + lift, 12, 0.85);
-      go(lean, aimTo, 9.5, 0.78); go(twist, W.twist + (aimTo - rest.aim) * -0.25, 8, 0.85);
+      go(tx, gX, 17, 0.78); go(ty, gY, 17, 0.78); go(tz, v.z + lift, 15, 0.88);
+      go(lean, aimTo, 12, 0.82); go(twist, W.twist + (aimTo - rest.aim) * -0.25, 10, 0.85);
       W.goal.x = F.ox + c.x * F.u; W.goal.y = S.top + F.oy + c.y * F.u;
       W.wrist.x = W.goal.x - Math.sin(aimTo) * A.hand * F.u; W.wrist.y = W.goal.y + Math.cos(aimTo) * A.hand * F.u; W.wrist.r = A.hand * 0.22 * F.u;
 

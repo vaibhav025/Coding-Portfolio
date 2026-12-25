@@ -6,12 +6,13 @@ import { S } from "@/lib/stage";
 import { useStore } from "@/lib/store";
 import { N, W, cancelHop, goStep, pick, press, read, snap, strike } from "@/lib/work";
 import { Arrow } from "./Icon";
-import Roll from "./Roll";
+import Roll, { split } from "./Roll";
 import TapCursor from "./TapCursor";
 
 const two = (n: number) => String(n).padStart(2, "0");
 const Tick = () => <svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" /><path d="M6.6 11.3l3 2.9 5.7-6.1" pathLength={1} /></svg>;
 
+const FLAT = { force3D: false }; // otherwise every moving letter becomes a picture layer of its own, a thousand redraws a second
 /** The step change. Every tween starts from wherever the text is now, so it can be interrupted or reversed at any point. */
 function makeSwap(root: HTMLElement) {
   const steps = [...root.querySelectorAll<HTMLElement>(".wstep")];
@@ -29,31 +30,31 @@ function makeSwap(root: HTMLElement) {
     el.classList.remove("out"); el.classList.add("on");
     if (S.reduced) { gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.2, overwrite: true }); p.items.forEach((li) => li.classList.add("on")); return; }
     if (fresh) { gsap.set([p.title, p.text, p.meta], { yPercent: 64 * dir, opacity: 0 }); gsap.set(p.list, { opacity: 0 }); }
-    const to = { yPercent: 0, opacity: 1, ease: "power3.out", overwrite: true };
-    gsap.to(p.title, { ...to, duration: 0.46, delay: 0.1, stagger: 0.015 });
-    gsap.to(p.text, { ...to, duration: 0.42, delay: 0.14, stagger: { amount: 0.12 } });
-    gsap.to(p.meta, { ...to, duration: 0.42, delay: 0.16, stagger: { amount: 0.18 } });
-    gsap.to(p.list, { opacity: 1, duration: 0.25, delay: 0.2, overwrite: true });
-    check(el, 0.6);
+    const to = { yPercent: 0, opacity: 1, ease: "power3.out", overwrite: true, ...FLAT };
+    gsap.to(p.title, { ...to, duration: 0.46, delay: 0.05, stagger: 0.015 });
+    gsap.to(p.text, { ...to, duration: 0.42, delay: 0.08, stagger: { amount: 0.12 } });
+    gsap.to(p.meta, { ...to, duration: 0.42, delay: 0.1, stagger: { amount: 0.18 } });
+    gsap.to(p.list, { opacity: 1, duration: 0.25, delay: 0.13, overwrite: true });
+    check(el, 0.42);
   };
   const leave = (el: HTMLElement, dir: number) => {
     if (!el.classList.contains("on") && !el.classList.contains("out")) return;
-    const p = parts(el), to = { yPercent: -64 * dir, opacity: 0, ease: "power2.inOut", overwrite: true };
+    const p = parts(el), to = { yPercent: -64 * dir, opacity: 0, ease: "power2.inOut", overwrite: true, ...FLAT };
     el.classList.remove("on"); el.classList.add("out");
     p.items.forEach((li) => li.classList.remove("on"));
     if (S.reduced) { el.classList.remove("out"); return; }
-    gsap.to(p.title, { ...to, duration: 0.34, delay: 0.04, stagger: 0.012 });
-    gsap.to(p.text, { ...to, duration: 0.3, delay: 0.06, stagger: { amount: 0.1 } });
-    gsap.to(p.meta, { ...to, duration: 0.3, delay: 0.08, stagger: { amount: 0.12 } });
-    gsap.to(p.list, { opacity: 0, duration: 0.18, delay: 0.1, overwrite: true });
-    later(0.52, () => el.classList.remove("out"));
+    gsap.to(p.title, { ...to, duration: 0.28, stagger: 0.012 });
+    gsap.to(p.text, { ...to, duration: 0.24, delay: 0.02, stagger: { amount: 0.1 } });
+    gsap.to(p.meta, { ...to, duration: 0.24, delay: 0.04, stagger: { amount: 0.12 } });
+    gsap.to(p.list, { opacity: 0, duration: 0.18, delay: 0.05, overwrite: true });
+    later(0.44, () => el.classList.remove("out"));
   };
   const stop = () => { calls.forEach((c) => c.kill()); calls = []; };
   return {
     steps, check, stop,
-    show(i: number, dir: number) { stop(); steps.forEach((el, k) => (k === i ? enter(el, dir) : leave(el, dir))); },
+    show(i: number, dir: number) { split(root); stop(); steps.forEach((el, k) => (k === i ? enter(el, dir) : leave(el, dir))); },
     /** Put everything back to plain, readable text. */
-    clear() { stop(); gsap.set(root.querySelectorAll(".wstep, .c, .wctx, .wlist"), { clearProps: "all" }); steps.forEach((el) => el.classList.remove("on", "out")); },
+    clear() { stop(); gsap.set(steps, { clearProps: "opacity" }); gsap.set(root.querySelectorAll(".c, .wctx, .wlist"), { clearProps: "all" }); steps.forEach((el) => el.classList.remove("on", "out")); },
   };
 }
 
@@ -63,26 +64,29 @@ export default function Projects() {
 
   useEffect(() => {
     const el = root.current!, swap = makeSwap(el), html = document.documentElement;
+    const tinted = [...el.querySelectorAll<HTMLElement>(".wrail, .cur")]; // not the whole section: that would restyle every letter of every step while the colour fades
     const nums = [...rail.current!.querySelectorAll("button")], fills = nums.map((b) => b.querySelector<HTMLElement>("i i")!);
-    let mobile: boolean | null = null, idle = 9, lastY = 0, dirty = false, down = true, over = false, label = -1, x = -1, y = -1;
+    let mobile: boolean | null = null, idle = 9, lastY = 0, dirty = false, plain = false, ready = false, down = true, over = false, label = -1, x = -1, y = -1;
 
     const mark = (i: number) => {
-      el.style.setProperty("--acc", projects[i].accent);
+      for (const e of tinted) e.style.setProperty("--acc", projects[i].accent);
       nums.forEach((b, k) => { b.classList.toggle("on", k === i); if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
     };
     const change = (i: number) => {
-      W.dir = i > W.active ? 1 : -1; W.active = i; W.since = 0; W.hold = 0; W.hover = -1;
+      W.dir = i > W.active ? 1 : -1; W.active = i; W.since = 0; W.hold = 0; W.hover = W.lock = -1;
       mark(i);
-      if (!S.mobile) { swap.show(i, W.dir); strike(0.28); }
+      if (!S.mobile) { swap.show(i, W.dir); strike(0.24); }
     };
     const layout = () => { // called when the page switches between the stacked and the pinned form
-      mobile = S.mobile; W.seen = false; swap.clear();
+      if (mobile !== null) swap.clear(); // the first time there is nothing to clear
+      mobile = S.mobile; W.seen = false; swap.steps.forEach((s) => s.classList.remove("on", "out"));
       if (!mobile) { W.active = read(pin.current!); swap.steps[W.active].classList.add("on"); }
       mark(W.active);
     };
 
     const tick = (_: number, ms: number) => {
-      if (html.classList.contains("no-webgl") || !pin.current) return;
+      if (!pin.current || !html.classList.contains("live")) return; // before the first sign of a visitor nothing here has been laid out, and measuring would force it
+      if (html.classList.contains("no-webgl")) { if (!plain) { plain = true; swap.clear(); } return; }
       if (mobile !== S.mobile) layout();
       const dt = Math.min(ms / 1000, 0.05);
       if (S.mobile) {
@@ -97,6 +101,7 @@ export default function Projects() {
         if (!W.seen && near < S.stageH * 0.3) { W.seen = true; strike(0.25); }
         return;
       }
+      if (!ready && W.gap < S.h * 2.5) { ready = true; split(el); }
       const i = read(pin.current), near = W.gap < S.h * 0.3 && -W.gap < W.len + S.h * 0.3;
       if (i !== W.active) { change(i); W.seen = true; }
       else if (!W.seen && near) { W.seen = true; swap.check(swap.steps[i], 0.35); strike(0.35); }
@@ -104,16 +109,16 @@ export default function Projects() {
       fills.forEach((f, k) => { f.style.transform = `scaleX(${Math.min(1, Math.max(0, W.v - k))})`; });
 
       // the mouse: which tile is under it, and is it on the 3D side
-      const r = pin.current.getBoundingClientRect(), top = Math.max(S.top, r.top), bottom = Math.min(S.h - S.bottom, r.bottom);
+      const at = W.gap + S.top, top = Math.max(S.top, at), bottom = Math.min(S.h - S.bottom, at + W.len + S.stageH);
       const inside = x >= 0 && y > top && y < bottom && Math.abs(W.gap) < S.h * 4 && !html.classList.contains("locked");
       W.mx = inside ? x : -1; W.my = inside ? y : -1;
       const free = inside && !over;
-      if (W.since > 0.62 || !free) W.hover = free ? pick(x, y) : -1; // tiles on the move do not count
+      if (W.since > 0.42 || !free) W.hover = free ? pick(x, y) : -1; // tiles on the move do not count
       const say = W.rail >= 0 ? W.rail : W.hover < N ? W.hover : -1;
       if (say !== label) { nums.forEach((b, k) => b.classList.toggle("say", k === say)); label = say; }
 
       // soft snap, once a scroll the reader started has come to rest
-      const sy = window.scrollY;
+      const sy = S.raw;
       if (Math.abs(sy - lastY) > 0.5) { idle = 0; down = sy > lastY; } else idle += dt;
       lastY = sy;
       if (dirty && idle > 0.17) { dirty = false; snap(down); }
@@ -121,6 +126,7 @@ export default function Projects() {
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") { x = y = -1; W.mouse = false; return; }
       x = e.clientX; y = e.clientY; W.mouse = true;
+      if (W.mx >= 0) { W.mx = x; W.my = y; } // the dot must not wait a frame
       over = !!(e.target as Element).closest?.("a,button,dialog,.bar");
     };
     const gone = () => { x = y = -1; };

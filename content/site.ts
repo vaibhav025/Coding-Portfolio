@@ -10,6 +10,7 @@ export const site = {
   github: "https://github.com/vaibhav025",
   resume: "/Vaibhav-Singla-Resume.pdf",
   intro: "IT undergraduate in Delhi, looking for AI/ML and software development internships.",
+  proof: "2x hackathon winner. AI/ML intern at Free Toyam.",
   copyright: "© Vaibhav Singla 2026. Delhi, India.",
   description:
     "Vaibhav Singla, Information Technology undergraduate in Delhi building AI-powered web applications with TypeScript, React, Next.js and LLM APIs.",
@@ -26,16 +27,17 @@ export const headlines = {
   skills: { eyebrow: "Skills", sans: "The tools", serif: "I reach for." },
   projects: { eyebrow: "Projects", sans: "Selected work,", serif: "up close." },
   websites: { eyebrow: "Websites", sans: "Websites", serif: "I’ve worked on." },
-  achievements: { eyebrow: "Achievements and education", sans: "Two wins,", serif: "seven finals." },
-  contact: { eyebrow: "Contact / Vaibhav", sans: "Let’s build", serif: "something useful." },
+  achievements: { eyebrow: "Track record", sans: "Two wins,", serif: "seven finals." },
+  contact: { eyebrow: "Contact", sans: "Let’s build", serif: "something useful." },
 };
 
 export const about = {
-  body: "Information Technology undergraduate building AI-powered web applications with TypeScript, React, Next.js and LLM APIs. 2x hackathon winner and 7x finalist.",
+  body: "I’m an IT student in Delhi. I build web apps that use AI, with TypeScript, React, Next.js and LLM APIs. I have won two hackathons and reached the finals of seven.",
   looking: "Looking for AI/ML and software development internships.",
   facts: [
     { label: "Degree", value: "B.Tech, Information Technology" },
-    { label: "University", value: "USICT, GGSIPU, Delhi" },
+    { label: "University", value: "USICT, GGSIP University" },
+    { label: "Years", value: "2025 to 2029" },
     { label: "CGPA", value: "8.80" },
   ],
 };
@@ -49,7 +51,7 @@ export const experience: Job[] = [
   { role: "AI/ML Intern", org: "IIT Patna", dates: "Jan 2027 to Feb 2027", start: "2027-01-01", end: "2027-02-28" },
   {
     role: "AI/ML Intern", org: "Free Toyam", dates: "Jul 2026 to present", start: "2026-07-01",
-    body: "Building automation pipelines and internal AI/ML-driven workflows to streamline recurring operational tasks.",
+    body: "I build automation pipelines and in-house AI/ML workflows. They make routine tasks simpler for the team.",
   },
 ];
 
@@ -80,7 +82,7 @@ export type Project = {
 };
 export const projects: Project[] = [
   {
-    id: "rosetta", name: "Rosetta", line: "AI commit explainer for cross-functional teams.",
+    id: "rosetta", name: "Rosetta", line: "AI that explains code changes to the whole team.",
     context: "Team project", role: "UI/UX designer and team lead",
     built: [
       "Explains each GitHub commit six ways, from engineer to CMO, with a flowchart.",
@@ -90,7 +92,7 @@ export const projects: Project[] = [
     stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Gemini API", "Groq", "Firestore", "Mermaid", "GitHub Webhooks", "Vercel"],
     github: "https://github.com/vaibhav025/Rosetta",
     accent: "#50C878", short: "One commit, explained six ways",
-    checks: ["Six explanations per commit", "Checked against the real diff", "Role-based workspaces", "“Ask Why” routed to the author"],
+    checks: ["Six explanations per commit", "Checked against the real code", "Role-based workspaces", "“Ask Why” routed to the author"],
     myRole: "UI/UX and team lead", builtWith: "Next.js, Gemini API",
     stats: [{ label: "Audiences", value: 6 }, { label: "Pass mark", value: 75, unit: "/100" }],
   },
@@ -106,7 +108,7 @@ export const projects: Project[] = [
     // The brief's /JugaadHub address returns 404; the public repository is JugaadHub-Final.
     github: "https://github.com/vaibhav025/JugaadHub-Final",
     accent: "#D1F2EB", short: "Lend, rent and return on campus",
-    checks: ["Campus email sign-in", "Razorpay checkout and wallet", "Handover OTP at checkout", "Real-time chat with privacy masking"],
+    checks: ["Campus email sign-in", "Razorpay checkout and wallet", "Handover code at checkout", "Real-time chat with privacy masking"],
     myRole: "UI/UX and team lead", builtWith: "Next.js, Supabase",
     stats: [{ label: "Ways to pay", value: 2 }, { label: "Handover OTP", value: 4, unit: "digits" }],
   },
@@ -123,7 +125,7 @@ export const projects: Project[] = [
     accent: "#2E9C64", short: "Price and stock by pincode",
     checks: ["Live pincode heatmap", "Design system and product screens", "One-tap Telegram approval", "Icons and labels on every status colour"],
     myRole: "UI/UX designer", builtWith: "Next.js, FastAPI",
-    stats: [{ label: "Marketplaces", value: 4 }, { label: "To approve", value: 1, unit: "tap" }],
+    stats: [{ label: "Marketplaces", value: 4 }, { label: "Screens designed", value: 9 }],
   },
 ];
 /** Five tiles that travel round Byte with the projects. Every name comes from the stacks and skills above. */
@@ -166,6 +168,7 @@ const allWebsites: Website[] = [
     tags: ["Next.js", "FastAPI", "Telegram Bot"], image: "/sites/shelfsense.jpg", code: "https://github.com/vaibhav025/HackIIITD",
   },
 ];
+export const websitesNote = "The projects above in the browser, and one client site.";
 export const websites = allWebsites.filter((w) => !w.draft);
 
 export const achievements = [

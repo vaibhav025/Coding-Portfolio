@@ -29,7 +29,7 @@ export default function ProjectPanel() {
             {shot && <img src={shot.image} alt={`Screenshot of ${p.name}`} loading="lazy" />}
             <dl>
               <dt>My role</dt><dd>{p.role}</dd>
-              <dt>What was built</dt><dd><ul>{p.built.map((b) => <li key={b}>{b}</li>)}</ul></dd>
+              <dt>What the team built</dt><dd><ul>{p.built.map((b) => <li key={b}>{b}</li>)}</ul></dd>
               <dt>Stack</dt><dd>{p.stack.join(", ")}</dd>
             </dl>
             <a className="pill" href={p.github} target="_blank" rel="noreferrer"><span>View on GitHub<b className="sr"> (opens in a new tab)</b></span><Arrow /></a>

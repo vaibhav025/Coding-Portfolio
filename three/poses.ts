@@ -5,7 +5,7 @@ type P = { at: number; x: number; y: number; s: number; yaw: number; pitch?: num
 // x and y are fractions of the stage, s is relative to the hero size
 function keys(): P[] {
   const m = S.marks, h = S.h, phone = S.aspect < 0.95;
-  const t = (id: string) => m[id]?.top ?? 0, e = (id: string) => t(id) + (m[id]?.height ?? 0);
+  const tiny = S.mobile ? 0 : 0.12, /* no companion between the columns of a phone on its side */ t = (id: string) => m[id]?.top ?? 0, e = (id: string) => t(id) + (m[id]?.height ?? 0);
   const b = t("spacer-b"), c = t("spacer-c");
   const k: P[] = [
     { at: 0, x: phone ? 0.5 : 0.48, y: phone ? 0.43 : 0.55, s: 1, yaw: -0.42, pitch: 0.03, roll: 0.02 },
@@ -32,8 +32,8 @@ function keys(): P[] {
     { at: t("skills") - 0.95 * h, x: 0.495, y: 0.585, s: 0.63, yaw: -0.36, roll: -0.02, eye: 1.7 },
   );
   if (phone) k.push(
-    { at: t("skills") - 0.35 * h, x: 0.86, y: 0.40, s: 0.26, yaw: -0.4, slot: "skills-slot", z: 0.5 },
-    { at: t("skills") + 0.4 * h, x: 0.86, y: 0.40, s: 0.26, yaw: -0.4, slot: "skills-slot", z: 0.5 },
+    { at: t("skills") - 0.35 * h, x: 0.93, y: 0.47, s: 0.2, yaw: -0.4, slot: "skills-slot", z: 0.5 },
+    { at: t("skills") + 0.4 * h, x: 0.93, y: 0.47, s: 0.2, yaw: -0.4, slot: "skills-slot", z: 0.5 },
     { at: t("projects") - 0.3 * h, x: 0.9, y: -0.4, s: 0.2, yaw: -0.4 },
     { at: t("projects") + 0.1 * h, x: 0.9, y: -0.4, s: 0, yaw: -0.4 },
     { at: c - 0.75 * h, x: 0.5, y: 0.7, s: 0, yaw: 0 },
@@ -42,9 +42,9 @@ function keys(): P[] {
     { at: t("skills") - 0.25 * h, x: 0.93, y: 0.845, s: 0.25, yaw: -0.55, z: 0.7 },
     { at: t("projects") - 0.3 * h, x: 0.93, y: 0.845, s: 0.25, yaw: -0.55, z: 0.7 },
     // during Projects three/work.ts moves Byte; this is only where it comes back to
-    { at: e("projects") - 0.8 * h, x: 0.515, y: 0.9, s: 0.12, yaw: 0, z: 0.7 },
-    { at: t("websites") - 0.1 * h, x: 0.515, y: 0.9, s: 0.12, yaw: 0, z: 0.7 },
-    { at: e("websites") - 0.9 * h, x: 0.5, y: 0.9, s: 0.12, yaw: 0, z: 0.7 },
+    { at: e("projects") - 0.8 * h, x: 0.515, y: 0.9, s: tiny, yaw: 0, z: 0.7 },
+    { at: t("websites") - 0.1 * h, x: 0.515, y: 0.9, s: tiny, yaw: 0, z: 0.7 },
+    { at: e("websites") - 0.9 * h, x: 0.5, y: 0.9, s: tiny, yaw: 0, z: 0.7 },
   );
   k.push(
     { at: c - 0.25 * h, x: 0.505, y: 0.58, s: 0.44, yaw: -0.4 },
