@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
@@ -12,19 +12,24 @@ import desk from "@/assets/hero-desk.avif";
 import mid from "@/assets/hero-mid.avif";
 import phone from "@/assets/hero-phone.avif";
 
-/** `failIfMajorPerformanceCaveat`: a machine that would have to draw the scene without a graphics chip gets the light page. */
+/** A machine that would have to draw the scene without a graphics chip gets the light page. Not every browser admits it through
+ *  `failIfMajorPerformanceCaveat`, so the name of the renderer is checked too. */
 function hasWebGL(force: boolean) {
   try {
     const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: !force });
+    const info = gl?.getExtension("WEBGL_debug_renderer_info"), name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    return !!gl;
+    return !!gl && (force || !/swiftshader|llvmpipe|softpipe|basic render/i.test(name));
   } catch { return false; }
 }
 const SIGNS = ["pointermove", "pointerdown", "touchstart", "wheel", "scroll", "keydown"] as const;
 
+/** Takes the black screen away and lets the page scroll. */
+const endIntro = () => { document.documentElement.classList.remove("intro"); scroller.lenis?.start(); };
+
 export default function Root() {
   const [Stage, setStage] = useState<ComponentType | null>(null);
-  const { ready, entered, webgl, set } = useStore();
+  const { ready, entered, skipped, webgl, set } = useStore(), bursting = useRef(false);
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -43,6 +48,7 @@ export default function Root() {
       lenis = new Lenis({ lerp: 0.115, wheelMultiplier: 1, autoRaf: false, anchors: false });
       lenis.on("scroll", ScrollTrigger.update);
       scroller.lenis = lenis;
+      if (html.classList.contains("intro")) lenis.stop();
     }
     const read = (time: number) => {
       lenis?.raf(time * 1000); S.raw = window.scrollY;
@@ -73,15 +79,17 @@ export default function Root() {
     }); };
     // The page is complete and readable without the 3D world, which is large. So that is fetched and built at the first
     // sign of a visitor, or a few seconds after loading for someone who only looks. The hero is a picture of itself until then.
-    let gone = false, begun = false, wait = 0;
+    // With the intro it starts as soon as Byte is drawn, so the drawing itself stays smooth.
+    let gone = false, begun = false, wait = 0, late = 0;
+    const intro = html.classList.contains("intro");
     const start = async () => {
       if (!(!q.has("nogl") && hasWebGL(q.has("gl") || S.debug))) { light(); return; }
-      set({ webgl: true });
+      set({ webgl: true, progress: 0.3 });
       const fonts = ["700 100px Archivo", "400 56px 'Inter Tight'", "italic 400 56px Newsreader"].map((f) => document.fonts.load(f));
       try {
         const [stage] = await Promise.all([import("@/three/Stage"), Promise.race([Promise.all(fonts), new Promise((r) => setTimeout(r, 4000))])]);
         if (gone) return;
-        measure(); setStage(() => stage.default);
+        measure(); set({ progress: 0.7 }); setStage(() => stage.default);
       } catch { if (!gone) light(); }
     };
     const boot = () => {
@@ -91,9 +99,13 @@ export default function Root() {
       SIGNS.forEach((e) => window.removeEventListener(e, boot));
       setTimeout(() => { if (!gone) { entrances(); start(); } }, 0); // let the visitor's own action through first
     };
+    if (intro) {
+      wait = window.setTimeout(boot, Math.max(0, 1300 - performance.now()));
+      late = window.setTimeout(() => { if (!useStore.getState().ready) set({ skipped: true }); }, Math.max(0, 9000 - performance.now())); // a slow connection: show the page, the 3D world joins later
+    }
     const arm = () => { wait = window.setTimeout(boot, 4000); };
     if (S.debug || deep || q.has("nogl")) boot();
-    else {
+    else if (!intro) {
       requestAnimationFrame(() => requestAnimationFrame(() => { if (!begun && !gone) SIGNS.forEach((e) => window.addEventListener(e, boot, { passive: true })); })); // not on our own scroll to the top
       if (document.readyState === "complete") arm(); else window.addEventListener("load", arm, { once: true });
     }
@@ -130,32 +142,45 @@ export default function Root() {
 
     if (S.debug) (window as unknown as Record<string, unknown>).__folio = { S, W, windows, measure, jump: (y: number) => { lenis?.scrollTo(y, { immediate: true, force: true }); window.scrollTo(0, y); S.raw = S.y = y; } };
     return () => {
-      gone = true; clearTimeout(wait); window.removeEventListener("load", arm); window.removeEventListener("stage-lost", lost); SIGNS.forEach((e) => window.removeEventListener(e, boot));
+      gone = true; clearTimeout(wait); clearTimeout(late); window.removeEventListener("load", arm); window.removeEventListener("stage-lost", lost); SIGNS.forEach((e) => window.removeEventListener(e, boot));
       ctx?.revert(); lenis?.destroy(); scroller.lenis = null; gsap.ticker.remove(read); gsap.ticker.remove(watch);
       window.removeEventListener("resize", onResize); window.removeEventListener("pointermove", move); ro.disconnect();
     };
   }, [set]);
 
-  // The entrance: the picture of the hero breaks into tiles, and behind it the hero assembles itself.
+  // Skip intro: the page is there at once, with the picture of the hero until the 3D world is ready.
   useEffect(() => {
-    if (!ready || entered) return;
-    const hash = location.hash.slice(1), deep = sections.some((s) => s.id === hash && s.id !== "home");
-    const poster = document.getElementById("poster");
-    const finish = () => { document.documentElement.classList.add("entered"); set({ entered: true }); };
+    if (!skipped || bursting.current) return;
+    document.getElementById("intro")?.classList.add("fade"); endIntro();
+  }, [skipped]);
+
+  // The entrance: the black screen with Byte on it breaks into tiles, and behind it the hero assembles itself.
+  useEffect(() => {
+    if (!ready || entered || bursting.current) return;
+    const html = document.documentElement, hash = location.hash.slice(1), deep = sections.some((s) => s.id === hash && s.id !== "home");
+    const poster = document.getElementById("poster"), intro = document.getElementById("intro");
+    const finish = () => { html.classList.add("entered"); set({ entered: true }); };
     measure(); ScrollTrigger.refresh();
-    if (deep || S.reduced || S.debug || !webgl || window.scrollY > S.h * 0.5) {
+    if (!html.classList.contains("intro") || !webgl) {
       S.intro = 1; S.shatter = 1;
       if (deep) { const y = restY(hash); scroller.lenis ? scroller.lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo(0, y); S.raw = S.y = y; }
       if (webgl) poster?.classList.add("fade");
       finish();
+      if (!html.classList.contains("intro")) return;
+      setTimeout(() => set({ skipped: true }), Math.max(0, 1900 - performance.now())); // the light page: let Byte finish
       return;
     }
-    const tl = gsap.timeline();
-    tl.set(poster, { display: "none" }, 0.15) // by now the tiles behind it show the same picture
-      .to(S, { shatter: 1, duration: 1.15, ease: "power2.out" }, 0.2)
-      .to(S, { intro: 1, duration: 1.5, ease: "none" }, 0.55)
-      .add(finish, 1.15);
-  }, [ready, entered, webgl, set]);
+    set({ progress: 1 });
+    const t = setTimeout(() => {
+      bursting.current = true; intro?.classList.add("go");
+      gsap.timeline()
+        .add(() => { endIntro(); if (poster) poster.style.display = "none"; }, 0.3) // the tiles behind it look the same by now
+        .to(S, { shatter: 1, duration: 1.15, ease: "power2.out" }, 0.35)
+        .to(S, { intro: 1, duration: 1.5, ease: "none" }, 0.7)
+        .add(finish, 1.3);
+    }, Math.max(350, 1900 - performance.now()));
+    return () => clearTimeout(t);
+  }, [ready, entered, skipped, webgl, set]);
 
   return (
     <div id="stage" aria-hidden="true">

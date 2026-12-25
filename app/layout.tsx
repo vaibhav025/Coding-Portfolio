@@ -18,7 +18,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+        <script dangerouslySetInnerHTML={{ __html: "(function(h,l){h.add('js');if(!l.hash&&!/[?&](debug|nogl)/.test(l.search)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){h.add('intro');setTimeout(function(){h.remove('intro')},11000)}})(document.documentElement.classList,location)" }} />
         {["inter-tight", "inter"].map((f) => <link key={f} rel="preload" href={`/fonts/${f}.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />)}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       </head>

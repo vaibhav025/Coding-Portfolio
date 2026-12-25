@@ -28,7 +28,9 @@ After changing facts, refresh the résumé: `node scripts/make-resume.mjs`. To u
 
 ## How the page starts
 
-The first screen is a picture of the hero (`assets/hero-*.avif`), so the page is readable at once. The 3D world loads at the first move, touch, scroll or key, or four seconds after loading. Devices without a graphics chip keep the light page. After changing the hero, take the pictures again with the site running: `node scripts/poster.mjs`.
+The page opens on a black screen where Byte draws himself (`components/Intro.tsx`) while the 3D world loads. Then the screen breaks into tiles (`three/shatter.ts`) and the hero builds itself. "Skip intro" or Escape goes straight to the page. If loading takes more than nine seconds the intro ends by itself.
+
+Behind it is a picture of the hero (`assets/hero-*.avif`), which stands in until the 3D world is ready. There is no intro for links to a section, or for visitors who ask for reduced motion: there the 3D world loads at the first move, touch, scroll or key, or four seconds after loading. Devices without a graphics chip keep the light page. After changing the hero, take the pictures again with the site running: `node scripts/poster.mjs`.
 
 ## Contact form
 

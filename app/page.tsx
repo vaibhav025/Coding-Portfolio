@@ -1,3 +1,4 @@
+import Intro from "@/components/Intro";
 import Root from "@/components/Root";
 import { Bars, Caption } from "@/components/Frame";
 import { Head } from "@/components/Head";
@@ -20,6 +21,7 @@ const List = ({ title, items }: { title: string; items: { title: string; note: s
 export default function Page() {
   return (
     <>
+      <Intro />
       <div className="skips"><a href="#projects">Skip to projects</a><a href="#websites">Skip to websites</a><a href="#contact">Skip to contact</a></div>
       <Bars />
       <Root />

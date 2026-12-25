@@ -34,9 +34,7 @@ class GradeEffect extends Effect {
     g("uExp").value = 1 + S.flash * 1.1; g("uWhite").value = S.flash * 0.93; g("uAsp").value = S.aspect;
     const gal = smooth(S.ab, 0.5, 1), stu = smooth(S.bc, 0.45, 0.55);
     const reading = S.read * (1 - smooth(S.bc, 0, 0.3));
-    // the picture on the entrance tiles already has its vignette
-    const wall = S.reduced || S.debug ? 1 : smooth(S.shatter, 0, 0.45);
-    g("uVig").value = wall * mix(mix(mix(0.85, 1, gal), 0.5, reading), mix(0.75, 0.25, S.night), stu);
+    g("uVig").value = mix(mix(mix(0.85, 1, gal), 0.5, reading), mix(0.75, 0.25, S.night), stu);
   }
 }
 
